@@ -47,7 +47,9 @@
       left: 0 !important;
       top: 0 !important;
       width: 100vw !important;
+      max-width: 100vw !important;
       height: calc(100vh - 32px) !important;
+      max-height: calc(100vh - 32px) !important;
       border-radius: 0 !important;
       border-width: 1px !important;
     }
@@ -1518,13 +1520,71 @@
     // 6. Google Chrome（AIによる概要 + Google検索グラウンディング + OS内Web閲覧 + ブックマーク）
     // =========================================================================
     const chromeBookmarks = [
-      { title: '✨ 今日の最新ニュース', query: '日本 今日の最新ニュース 要約' },
-      { title: '🪟 Windows XP の歴史', query: 'Windows XP 歴史 特徴' },
-      { title: '🌐 Wikipedia', query: 'https://ja.wikipedia.org' }
+      { title: '✨ Windows XP', query: 'Windows XP' },
+      { title: '💻 日本のインターネット史', query: '日本のインターネット' },
+      { title: '🌐 Wikipedia', query: 'https://ja.wikipedia.org/wiki/メインページ' }
     ];
 
+    // GitHub Pages 等でもAPIキーなしで動く無料検索・要約フォールバック（Wikipedia API）
+    async function fetchFreeWebSearch(userQuery) {
+      const searchUrl = `https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(userQuery)}&utf8=&format=json&origin=*`;
+      const res = await fetch(searchUrl);
+      if (!res.ok) throw new Error('Search HTTP ' + res.status);
+      const data = await res.json();
+      const results = data?.query?.search || [];
+
+      const sources = results.slice(0, 6).map(item => ({
+        title: item.title + ' - Wikipedia',
+        pageTitle: item.title,
+        snippet: item.snippet.replace(/<[^>]+>/g, ''),
+        uri: `https://ja.wikipedia.org/wiki/${encodeURIComponent(item.title)}`
+      }));
+
+      let summary = '';
+      if (results.length > 0) {
+        const topTitle = results[0].title;
+        try {
+          const sumRes = await fetch(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`);
+          if (sumRes.ok) {
+            const sumData = await sumRes.json();
+            if (sumData.extract) summary = sumData.extract;
+          }
+        } catch (e) {}
+        if (!summary) {
+          summary = results.slice(0, 3).map(r => `・${r.title}: ${r.snippet.replace(/<[^>]+>/g, '')}...`).join('\n');
+        }
+      } else {
+        summary = `「${userQuery}」に一致する記事が見つかりませんでした。別のキーワードでもお試しください。`;
+      }
+
+      return { text: summary, sources };
+    }
+
+    // Wikipedia記事の本文をOS内リーダー用に取得
+    async function fetchFreePageContent(title, url) {
+      const cleanTitle = title.replace(/\s*-\s*Wikipedia$/, '');
+      try {
+        const apiUrl = `https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(cleanTitle)}&format=json&origin=*`;
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        const pages = data?.query?.pages || {};
+        const firstPage = Object.values(pages)[0];
+        if (firstPage && firstPage.extract) {
+          return firstPage.extract.slice(0, 4000) + (firstPage.extract.length > 4000 ? '\n\n...(以下省略)' : '');
+        }
+      } catch (e) {}
+      return `URL: ${url}\n\nこのページの本文を取得できませんでした。右上の「🖼️ 生フレーム埋め込み表示」ボタンを押して直接表示をお試しください。`;
+    }
+
     async function fetchGeminiWithSearch(userQuery, systemPrompt) {
-      const apiKey = "";
+      const savedKey = localStorage.getItem('xp_chrome_gemini_key') || '';
+      const apiKey = savedKey.trim();
+
+      // APIキーが未設定（GitHub Pages公開時など）の場合は即座に無料Web検索エンジンへフォールバック
+      if (!apiKey) {
+        return await fetchFreeWebSearch(userQuery);
+      }
+
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
       const payload = {
         contents: [{ parts: [{ text: userQuery }] }],
@@ -1532,27 +1592,24 @@
         systemInstruction: { parts: [{ text: systemPrompt }] }
       };
 
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          const result = await response.json();
-          const candidate = result.candidates?.[0];
-          const text = candidate?.content?.parts?.[0]?.text || '情報を取得できませんでした。';
-          const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
-          const sources = attributions
-            .map(a => ({ uri: a.web?.uri, title: a.web?.title }))
-            .filter(s => s.uri && s.title);
-          return { text, sources };
-        } catch (err) {
-          if (attempt === delays.length) throw err;
-          await new Promise(r => setTimeout(r, delays[attempt]));
-        }
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const result = await response.json();
+        const candidate = result.candidates?.[0];
+        const text = candidate?.content?.parts?.[0]?.text || '情報を取得できませんでした。';
+        const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
+        const sources = attributions
+          .map(a => ({ uri: a.web?.uri, title: a.web?.title }))
+          .filter(s => s.uri && s.title);
+        return { text, sources };
+      } catch (err) {
+        // APIキーエラー時も自動的に無料検索エンジンへフォールバック
+        return await fetchFreeWebSearch(userQuery);
       }
     }
 
@@ -1591,10 +1648,18 @@
           <button class="chrome-home-btn text-gray-600 hover:bg-gray-100 px-1.5 py-0.5 rounded cursor-pointer" title="ホーム">🏠</button>
           <form class="chrome-search-form flex-1 flex items-center bg-[#f1f3f4] rounded-full px-3 py-1 border border-transparent focus-within:border-blue-500 focus-within:bg-white">
             <span class="text-xs text-gray-500 mr-2">🔍</span>
-            <input type="text" class="chrome-omnibox flex-1 bg-transparent text-xs text-gray-800 outline-none" placeholder="Google で検索、または URL を入力">
+            <input type="text" class="chrome-omnibox flex-1 bg-transparent text-xs text-gray-800 outline-none" placeholder="検索、または URL を入力">
             <button type="button" class="chrome-bm-star text-sm text-gray-500 hover:text-yellow-500 ml-2 cursor-pointer" title="このページをブックマークに追加/解除">☆</button>
           </form>
           <button class="chrome-go-btn bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full cursor-pointer">検索</button>
+          <button class="chrome-key-btn bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] px-2.5 py-1 rounded-full border border-gray-300 cursor-pointer" title="Gemini APIキー設定（任意）">🔑 API設定</button>
+        </div>
+        <!-- APIキー設定パネル（初期非表示） -->
+        <div class="chrome-key-panel hidden bg-amber-50 border-b border-amber-200 px-3 py-2 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-amber-900">Gemini APIキー（任意）:</span>
+          <input type="password" class="chrome-key-input border border-amber-400 bg-white px-2 py-0.5 rounded text-xs flex-1 min-w-[180px]" placeholder="AIzaSy...（未入力でも無料検索モードで動作します）">
+          <button class="chrome-key-save xp-btn font-bold">保存</button>
+          <button class="chrome-key-close xp-btn">閉じる</button>
         </div>
         <!-- ブックマークバー -->
         <div class="chrome-bm-bar bg-[#f8f9fa] px-2.5 py-1 flex items-center gap-1.5 border-b border-gray-200 overflow-x-auto text-[11px]"></div>
@@ -1728,11 +1793,11 @@
             <div class="text-4xl font-bold tracking-tight">
               <span class="text-blue-600">G</span><span class="text-red-500">o</span><span class="text-yellow-500">o</span><span class="text-blue-600">g</span><span class="text-green-600">l</span><span class="text-red-500">e</span>
             </div>
-            <p class="text-xs text-gray-500">実際のWeb検索・AIによる概要表示・OS内Webページ閲覧に対応しています</p>
+            <p class="text-xs text-gray-500">GitHub Pages対応：APIキー不要の検索＆要約と、OS内Webページ閲覧に対応しています</p>
             <div class="flex flex-wrap justify-center gap-2 max-w-md">
-              <button data-quick="日本の最新テクノロジーニュース" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">📰 最新ニュースを検索</button>
-              <button data-quick="Windows XP の名作フリーソフト" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">🪟 Windows XP 豆知識</button>
-              <button data-quick="面白い雑学 今日の豆知識" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">💡 今日の豆知識</button>
+              <button data-quick="Windows XP" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">🪟 Windows XP を調べる</button>
+              <button data-quick="パーソナルコンピュータ" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">💻 PCの歴史を検索</button>
+              <button data-quick="人工知能" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">🤖 人工知能について</button>
             </div>
           </div>
         `;
@@ -1749,11 +1814,16 @@
         tab.iframeMode = false;
         renderBody();
         try {
-          const res = await fetchGeminiWithSearch(
-            `次のWebページ「${title}」（URL: ${url}）の最新の掲載内容・記事本文・構成を詳しく日本語で再現してまとめてください。`,
-            'あなたはWebブラウザのリーダーモードエンジンです。指定されたURLやページタイトルの最新の内容を見出し付きでわかりやすく詳しくまとめて出力してください。'
-          );
-          tab.pageHtml = res.text;
+          const savedKey = (localStorage.getItem('xp_chrome_gemini_key') || '').trim();
+          if (savedKey) {
+            const res = await fetchGeminiWithSearch(
+              `次のWebページ「${title}」（URL: ${url}）の最新の掲載内容・記事本文・構成を詳しく日本語で再現してまとめてください。`,
+              'あなたはWebブラウザのリーダーモードエンジンです。指定されたURLやページタイトルの最新の内容を見出し付きでわかりやすく詳しくまとめて出力してください。'
+            );
+            tab.pageHtml = res.text;
+          } else {
+            tab.pageHtml = await fetchFreePageContent(title, url);
+          }
           tab.mode = 'page';
         } catch (e) {
           tab.pageHtml = 'ページの読み込み中にエラーが発生しました。右上の「生フレーム埋め込み表示」も試してみてください。';
@@ -1799,6 +1869,21 @@
       });
       win.querySelector('.chrome-go-btn').addEventListener('click', () => {
         executeChromeSearch(getActiveTab(), omnibox.value);
+      });
+
+      // APIキー設定パネル開閉・保存
+      const keyPanel = win.querySelector('.chrome-key-panel');
+      const keyInput = win.querySelector('.chrome-key-input');
+      keyInput.value = localStorage.getItem('xp_chrome_gemini_key') || '';
+      win.querySelector('.chrome-key-btn').addEventListener('click', () => {
+        keyPanel.classList.toggle('hidden');
+      });
+      win.querySelector('.chrome-key-save').addEventListener('click', () => {
+        localStorage.setItem('xp_chrome_gemini_key', keyInput.value.trim());
+        keyPanel.classList.add('hidden');
+      });
+      win.querySelector('.chrome-key-close').addEventListener('click', () => {
+        keyPanel.classList.add('hidden');
       });
       win.querySelector('.chrome-home-btn').addEventListener('click', () => {
         const tab = getActiveTab();
