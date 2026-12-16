@@ -1521,59 +1521,122 @@
     // =========================================================================
     const chromeBookmarks = [
       { title: '✨ Windows XP', query: 'Windows XP' },
-      { title: '💻 日本のインターネット史', query: '日本のインターネット' },
+      { title: '💻 JavaScript 記事', query: 'JavaScript' },
       { title: '🌐 Wikipedia', query: 'https://ja.wikipedia.org/wiki/メインページ' }
     ];
 
-    // GitHub Pages 等でもAPIキーなしで動く無料検索・要約フォールバック（Wikipedia API）
+    // GitHub Pages 等でもAPIキーなしで動くマルチソース無料検索（DuckDuckGo + Qiita + Wikipedia）
     async function fetchFreeWebSearch(userQuery) {
-      const searchUrl = `https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(userQuery)}&utf8=&format=json&origin=*`;
-      const res = await fetch(searchUrl);
-      if (!res.ok) throw new Error('Search HTTP ' + res.status);
-      const data = await res.json();
-      const results = data?.query?.search || [];
-
-      const sources = results.slice(0, 6).map(item => ({
-        title: item.title + ' - Wikipedia',
-        pageTitle: item.title,
-        snippet: item.snippet.replace(/<[^>]+>/g, ''),
-        uri: `https://ja.wikipedia.org/wiki/${encodeURIComponent(item.title)}`
-      }));
-
+      const sources = [];
       let summary = '';
-      if (results.length > 0) {
-        const topTitle = results[0].title;
+
+      // 1. DuckDuckGo Instant Answer API（辞書・Web概要・関連トピック）
+      const ddgPromise = fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(userQuery)}&format=json&no_html=1&skip_disambig=1`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+      // 2. Qiita 技術・解説記事検索 API（CORS対応・APIキー不要）
+      const qiitaPromise = fetch(`https://qiita.com/api/v2/items?query=${encodeURIComponent(userQuery)}&per_page=4`)
+        .then(r => r.ok ? r.json() : [])
+        .catch(() => []);
+
+      // 3. Wikipedia API（百科事典検索）
+      const wikiPromise = fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(userQuery)}&utf8=&format=json&origin=*`)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+
+      const [ddgData, qiitaItems, wikiData] = await Promise.all([ddgPromise, qiitaPromise, wikiPromise]);
+
+      // DuckDuckGo からの関連リンク追加
+      if (ddgData) {
+        if (ddgData.AbstractText) summary = ddgData.AbstractText;
+        if (ddgData.AbstractURL && ddgData.Heading) {
+          sources.push({
+            title: `${ddgData.Heading} (${ddgData.AbstractSource || 'Web'})`,
+            snippet: ddgData.AbstractText || '',
+            uri: ddgData.AbstractURL,
+            sourceType: 'web'
+          });
+        }
+        (ddgData.RelatedTopics || []).slice(0, 3).forEach(t => {
+          if (t.FirstURL && t.Text) {
+            sources.push({
+              title: t.Text.split(' - ')[0].slice(0, 60),
+              snippet: t.Text,
+              uri: t.FirstURL,
+              sourceType: 'web'
+            });
+          }
+        });
+      }
+
+      // Qiita 記事の追加（実際の技術記事・解説ブログ枠）
+      if (Array.isArray(qiitaItems)) {
+        qiitaItems.slice(0, 3).forEach(item => {
+          sources.push({
+            title: `${item.title} - Qiita`,
+            snippet: (item.body || '').replace(/[#*`>\n]/g, ' ').slice(0, 140) + '...',
+            fullBody: item.body || '',
+            uri: item.url,
+            sourceType: 'qiita'
+          });
+        });
+      }
+
+      // Wikipedia 検索結果の追加（最大2件に絞ってバランス調整）
+      const wikiResults = wikiData?.query?.search || [];
+      wikiResults.slice(0, 2).forEach(item => {
+        sources.push({
+          title: item.title + ' - Wikipedia',
+          snippet: item.snippet.replace(/<[^>]+>/g, ''),
+          uri: `https://ja.wikipedia.org/wiki/${encodeURIComponent(item.title)}`,
+          sourceType: 'wiki'
+        });
+      });
+
+      // 要約テキストの組み立て
+      if (!summary && wikiResults.length > 0) {
         try {
-          const sumRes = await fetch(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`);
+          const sumRes = await fetch(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiResults[0].title)}`);
           if (sumRes.ok) {
             const sumData = await sumRes.json();
             if (sumData.extract) summary = sumData.extract;
           }
         } catch (e) {}
-        if (!summary) {
-          summary = results.slice(0, 3).map(r => `・${r.title}: ${r.snippet.replace(/<[^>]+>/g, '')}...`).join('\n');
-        }
-      } else {
-        summary = `「${userQuery}」に一致する記事が見つかりませんでした。別のキーワードでもお試しください。`;
+      }
+      if (!summary && sources.length > 0) {
+        summary = `「${userQuery}」に関する検索結果が ${sources.length} 件見つかりました。\n` +
+          sources.slice(0, 3).map(s => `・${s.title}: ${s.snippet}`).join('\n');
+      }
+      if (!summary) {
+        summary = `「${userQuery}」に一致する情報が見つかりませんでした。別のキーワードでもお試しください。`;
       }
 
       return { text: summary, sources };
     }
 
-    // Wikipedia記事の本文をOS内リーダー用に取得
-    async function fetchFreePageContent(title, url) {
-      const cleanTitle = title.replace(/\s*-\s*Wikipedia$/, '');
-      try {
-        const apiUrl = `https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(cleanTitle)}&format=json&origin=*`;
-        const res = await fetch(apiUrl);
-        const data = await res.json();
-        const pages = data?.query?.pages || {};
-        const firstPage = Object.values(pages)[0];
-        if (firstPage && firstPage.extract) {
-          return firstPage.extract.slice(0, 4000) + (firstPage.extract.length > 4000 ? '\n\n...(以下省略)' : '');
-        }
-      } catch (e) {}
-      return `URL: ${url}\n\nこのページの本文を取得できませんでした。右上の「🖼️ 生フレーム埋め込み表示」ボタンを押して直接表示をお試しください。`;
+    // 記事本文をOS内リーダー用に取得（Qiita / Wikipedia / 一般URL対応）
+    async function fetchFreePageContent(title, url, sourceObj) {
+      if (sourceObj && sourceObj.fullBody) {
+        return sourceObj.fullBody.slice(0, 5000) + (sourceObj.fullBody.length > 5000 ? '\n\n...(以下省略)' : '');
+      }
+      if (url.includes('wikipedia.org')) {
+        const cleanTitle = title.replace(/\s*-\s*Wikipedia$/, '');
+        try {
+          const apiUrl = `https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(cleanTitle)}&format=json&origin=*`;
+          const res = await fetch(apiUrl);
+          const data = await res.json();
+          const pages = data?.query?.pages || {};
+          const firstPage = Object.values(pages)[0];
+          if (firstPage && firstPage.extract) {
+            return firstPage.extract.slice(0, 4500) + (firstPage.extract.length > 4500 ? '\n\n...(以下省略)' : '');
+          }
+        } catch (e) {}
+      }
+      if (sourceObj && sourceObj.snippet) {
+        return `【概要プレビュー】\n${sourceObj.snippet}\n\nURL: ${url}\n※全文を表示するには右上の「🖼️ 生フレーム埋め込み表示」をお試しください。`;
+      }
+      return `URL: ${url}\n\n右上の「🖼️ 生フレーム埋め込み表示」ボタンを押すとWebページを直接表示できます。`;
     }
 
     async function fetchGeminiWithSearch(userQuery, systemPrompt) {
@@ -1781,7 +1844,7 @@
           bodyEl.querySelectorAll('.chrome-result-item').forEach(el => {
             el.addEventListener('click', () => {
               const src = tab.sources[+el.dataset.srcIdx];
-              if (src) openPageInChrome(tab, src.title, src.uri);
+              if (src) openPageInChrome(tab, src.title, src.uri, src);
             });
           });
           return;
@@ -1806,7 +1869,7 @@
         });
       };
 
-      const openPageInChrome = async (tab, title, url) => {
+      const openPageInChrome = async (tab, title, url, sourceObj = null) => {
         tab.mode = 'loading';
         tab.title = title;
         tab.pageTitle = title;
@@ -1822,7 +1885,7 @@
             );
             tab.pageHtml = res.text;
           } else {
-            tab.pageHtml = await fetchFreePageContent(title, url);
+            tab.pageHtml = await fetchFreePageContent(title, url, sourceObj);
           }
           tab.mode = 'page';
         } catch (e) {
