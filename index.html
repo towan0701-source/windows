@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Windows XP Professional - redzone.exe & 実用OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Tahoma', 'MS UI Gothic', 'Noto Sans JP', sans-serif;
+      user-select: none;
+    }
+
+    /* Windows XP 草原（Bliss）風デスクトップ壁紙 */
+    .xp-desktop {
+      background:
+        radial-gradient(ellipse at 50% 88%, #3a8e22 0%, #58b936 42%, transparent 43%),
+        radial-gradient(ellipse at 18% 92%, #2f7a1a 0%, #4da82c 38%, transparent 39%),
+        linear-gradient(180deg, #1b6ce5 0%, #4da1ff 48%, #9cd0ff 68%, #4ea832 68.5%, #2e7d19 100%);
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* クラシックな Windows XP ウィンドウ枠 */
+    .xp-window {
+      position: absolute;
+      background: #ECE9D8;
+      border: 3px solid #0054E3;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      box-shadow: 3px 5px 18px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 最大化（全画面モード）時のスタイル */
+    .xp-window.is-maximized {
+      left: 0 !important;
+      top: 0 !important;
+      width: 100vw !important;
+      height: calc(100vh - 32px) !important;
+      border-radius: 0 !important;
+      border-width: 1px !important;
+    }
+
+    /* XP 青いタイトルバー（Lunaテーマ） */
+    .xp-titlebar {
+      background: linear-gradient(180deg, #0997FF 0%, #0053EE 8%, #0050EE 40%, #06F 88%, #06F 93%, #005BFF 95%, #003DD7 96%, #003DD7 100%);
+      color: #ffffff;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 13px;
+      text-shadow: 1px 1px 1px #00138C;
+      cursor: move;
+      flex-shrink: 0;
+    }
+
+    /* タイトルバー右上コントロールボタン群 */
+    .xp-win-btn {
+      width: 21px;
+      height: 21px;
+      border: 1px solid #ffffff;
+      border-radius: 3px;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
+      line-height: 1;
+    }
+    .xp-win-btn-blue {
+      background: linear-gradient(180deg, #4b94ff 0%, #1a66e6 50%, #0b4dc4 100%);
+    }
+    .xp-win-btn-blue:hover {
+      filter: brightness(1.15);
+    }
+    .xp-win-btn-close {
+      background: linear-gradient(180deg, #E87A64 0%, #D94326 50%, #B8260E 100%);
+    }
+    .xp-win-btn-close:hover {
+      filter: brightness(1.15);
+    }
+
+    /* XP クラシックボタン */
+    .xp-btn {
+      background: linear-gradient(180deg, #FFFFFF 0%, #ECE9D8 85%, #D6D2C2 100%);
+      border: 1px solid #003C74;
+      border-radius: 3px;
+      padding: 3px 12px;
+      font-size: 12px;
+      color: #000000;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 #FFFFFF;
+    }
+    .xp-btn:hover {
+      box-shadow: inset 0 0 0 1px #F8B330;
+    }
+    .xp-btn:active {
+      background: #E2DFD0;
+      transform: translateY(1px);
+    }
+
+    /* デスクトップアイコン */
+    .xp-icon {
+      width: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 4px 2px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+    }
+    .xp-icon:hover {
+      background: rgba(11, 97, 255, 0.25);
+      border: 1px dotted rgba(255, 255, 255, 0.7);
+    }
+    .xp-icon-label {
+      color: #ffffff;
+      font-size: 11px;
+      margin-top: 3px;
+      line-height: 1.2;
+      text-shadow: 1px 1px 2px #000000, -1px -1px 2px #000000;
+      word-break: break-all;
+    }
+
+    /* XP タスクバー */
+    .xp-taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      background: linear-gradient(180deg, #3168D5 0%, #4993E6 9%, #235ADB 18%, #2258D5 92%, #1941A5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50000;
+      border-top: 1px solid #6BA5F7;
+    }
+
+    /* スタートボタン */
+    .xp-start-btn {
+      height: 100%;
+      padding: 0 16px 0 10px;
+      background: linear-gradient(180deg, #52B848 0%, #3E9E35 15%, #2E8526 85%, #1E6318 100%);
+      border-top-right-radius: 12px;
+      border-bottom-right-radius: 12px;
+      color: #ffffff;
+      font-weight: bold;
+      font-style: italic;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-shadow: 1px 1px 2px #13440E;
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.45), 2px 0 5px rgba(0,0,0,0.4);
+      cursor: pointer;
+    }
+    .xp-start-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    /* スタートメニュー */
+    .xp-start-menu {
+      position: fixed;
+      bottom: 32px;
+      left: 0;
+      width: 380px;
+      max-width: 96vw;
+      background: #ffffff;
+      border: 2px solid #0054E3;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      box-shadow: 4px -4px 18px rgba(0, 0, 0, 0.5);
+      z-index: 50001;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 右クリックコンテキストメニュー */
+    .xp-context-menu {
+      position: fixed;
+      background: #ffffff;
+      border: 1px solid #ACA899;
+      box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.35);
+      padding: 2px;
+      min-width: 170px;
+      z-index: 60000;
+      display: none;
+      font-size: 12px;
+    }
+    .xp-context-item {
+      padding: 4px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .xp-context-item:hover {
+      background: #316AC5;
+      color: #ffffff;
+    }
+
+    /* redzone.exe 暴走エフェクト */
+    @keyframes redzonePulse {
+      0%, 100% { filter: invert(0) hue-rotate(0deg); }
+      25% { filter: invert(1) hue-rotate(90deg) contrast(180%); }
+      50% { filter: saturate(400%) hue-rotate(-45deg); }
+      75% { filter: invert(0.85) contrast(250%); }
+    }
+    .redzone-chaos {
+      animation: redzonePulse 0.16s infinite;
+    }
+
+    .redzone-error-popup {
+      position: fixed;
+      width: 290px;
+      background: #ECE9D8;
+      border: 3px solid #CC0000;
+      border-top-left-radius: 6px;
+      border-top-right-radius: 6px;
+      box-shadow: 4px 4px 16px rgba(0,0,0,0.65);
+      z-index: 70000;
+    }
+
+    /* クラシック BSOD */
+    #xp-bsod {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0000AA;
+      color: #FFFFFF;
+      font-family: 'Lucida Console', 'Courier New', monospace;
+      padding: 5vw;
+      z-index: 99999;
+      cursor: pointer;
+      line-height: 1.5;
+    }
+
+    /* 無限増殖.exe オーバーレイ */
+    #curse-exe-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #050000;
+      color: #ff1a1a;
+      font-family: 'Share Tech Mono', monospace;
+      z-index: 95000;
+      overflow: hidden;
+    }
+    .cursed-mini-win {
+      position: absolute;
+      width: 270px;
+      height: 165px;
+      background: #140505;
+      border: 1px solid #ff2222;
+      border-radius: 8px;
+      box-shadow: 0 0 18px rgba(255, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Windows XP デスクトップ画面 -->
+  <div id="xp-desktop" class="xp-desktop">
+
+    <!-- デスクトップアイコン群（縦6行×列グリッド配置） -->
+    <div class="p-3 grid grid-flow-col grid-rows-6 gap-2 w-max max-h-[calc(100vh-40px)]">
+      <!-- 1列目 -->
+      <div id="icon-mycomputer" class="xp-icon">
+        <div class="text-3xl drop-shadow">💻</div>
+        <div class="xp-icon-label">マイ コンピュータ</div>
+      </div>
+
+      <div id="icon-mydocs" class="xp-icon">
+        <div class="text-3xl drop-shadow">📂</div>
+        <div class="xp-icon-label">マイ ドキュメント</div>
+      </div>
+
+      <div id="icon-recyclebin" class="xp-icon">
+        <div class="text-3xl drop-shadow">🗑️</div>
+        <div class="xp-icon-label">ごみ箱</div>
+      </div>
+
+      <div id="icon-word" class="xp-icon">
+        <div class="text-3xl drop-shadow">📘</div>
+        <div class="xp-icon-label">Microsoft Word</div>
+      </div>
+
+      <div id="icon-excel" class="xp-icon">
+        <div class="text-3xl drop-shadow">📗</div>
+        <div class="xp-icon-label">Microsoft Excel</div>
+      </div>
+
+      <div id="icon-ppt" class="xp-icon">
+        <div class="text-3xl drop-shadow">📙</div>
+        <div class="xp-icon-label">PowerPoint</div>
+      </div>
+
+      <!-- 2列目（ペイントから2列目） -->
+      <div id="icon-paint" class="xp-icon">
+        <div class="text-3xl drop-shadow">🎨</div>
+        <div class="xp-icon-label">ペイント</div>
+      </div>
+
+      <div id="icon-calc" class="xp-icon">
+        <div class="text-3xl drop-shadow">🔢</div>
+        <div class="xp-icon-label">電卓</div>
+      </div>
+
+      <div id="icon-notepad" class="xp-icon">
+        <div class="text-3xl drop-shadow">📝</div>
+        <div class="xp-icon-label">メモ帳</div>
+      </div>
+
+      <div id="icon-redzone" class="xp-icon">
+        <div class="text-3xl drop-shadow">☣️</div>
+        <div class="xp-icon-label font-bold text-red-200">redzone.exe</div>
+      </div>
+
+      <div id="icon-curse" class="xp-icon">
+        <div class="text-3xl drop-shadow">👁️</div>
+        <div class="xp-icon-label font-bold text-purple-200">無限増殖.exe</div>
+      </div>
+
+      <div id="icon-vscode" class="xp-icon">
+        <div class="text-3xl drop-shadow">💠</div>
+        <div class="xp-icon-label">VS Code</div>
+      </div>
+
+      <!-- 3列目 -->
+      <div id="icon-chrome" class="xp-icon">
+        <div class="text-3xl drop-shadow">🌐</div>
+        <div class="xp-icon-label">Google Chrome</div>
+      </div>
+    </div>
+
+    <!-- 開いたアプリウィンドウが格納されるコンテナ -->
+    <div id="xp-explorers-container"></div>
+
+    <!-- redzone.exe 実行確認ダイアログ -->
+    <div id="redzone-dialog" class="xp-window hidden" style="width: 380px; max-width: 92vw; left: calc(50% - 190px); top: 24%; z-index: 40000;">
+      <div id="redzone-dialog-titlebar" class="xp-titlebar">
+        <div class="flex items-center gap-1.5">
+          <span>☣️</span>
+          <span>redzone.exe - システム警告</span>
+        </div>
+        <button id="redzone-dialog-x" class="xp-win-btn xp-win-btn-close">×</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs text-black">
+        <div class="flex items-start gap-3">
+          <div class="text-3xl">⚠️</div>
+          <div class="space-y-1.5 leading-relaxed">
+            <p class="font-bold text-red-700">未知の実行ファイル 'redzone.exe' を起動しようとしています。</p>
+            <p>このプログラムは画面描画（GDI）とシステムサウンドを暴走させ、最終的にブルースクリーンを引き起こす危険性があります。</p>
+            <p class="font-bold">本当に実行しますか？</p>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-gray-300">
+          <button id="btn-run-redzone" class="xp-btn font-bold text-red-700">はい(Y) - 実行する</button>
+          <button id="btn-cancel-redzone" class="xp-btn">いいえ(N)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- デスクトップ右クリックメニュー -->
+    <div id="xp-context-menu" class="xp-context-menu">
+      <div id="ctx-refresh" class="xp-context-item"><span>最新の情報に更新(E)</span></div>
+      <div class="border-t border-gray-300 my-1"></div>
+      <div id="ctx-new-doc" class="xp-context-item"><span>📘 新規 Word 文書</span></div>
+      <div id="ctx-new-html" class="xp-context-item"><span>💠 VS Code で HTML作成</span></div>
+      <div id="ctx-open-chrome" class="xp-context-item"><span>🌐 Google Chrome を開く</span></div>
+      <div class="border-t border-gray-300 my-1"></div>
+      <div id="ctx-properties" class="xp-context-item"><span>プロパティ(R)</span></div>
+    </div>
+
+    <!-- スタートメニュー -->
+    <div id="xp-start-menu" class="xp-start-menu">
+      <div class="bg-gradient-to-r from-[#1868CE] to-[#4A95EC] text-white p-2.5 flex items-center gap-2.5 border-b-2 border-[#E59700]">
+        <div class="w-10 h-10 rounded bg-white/20 border border-white flex items-center justify-center text-2xl shadow">🧑‍💻</div>
+        <div class="font-bold text-sm drop-shadow">Administrator</div>
+      </div>
+      <div class="grid grid-cols-2 min-h-[310px] text-xs">
+        <!-- 左カラム（アプリ一覧） -->
+        <div class="bg-white p-1.5 space-y-0.5 border-r border-blue-200">
+          <div id="menu-item-chrome" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2 font-bold">
+            <span class="text-lg">🌐</span><span>Google Chrome</span>
+          </div>
+          <div id="menu-item-vscode" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2 font-bold">
+            <span class="text-lg">💠</span><span>VS Code (HTML対応)</span>
+          </div>
+          <div class="border-t border-gray-200 my-1"></div>
+          <div id="menu-item-word" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span class="text-lg">📘</span><span>Microsoft Word</span>
+          </div>
+          <div id="menu-item-excel" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span class="text-lg">📗</span><span>Microsoft Excel</span>
+          </div>
+          <div id="menu-item-ppt" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span class="text-lg">📙</span><span>PowerPoint</span>
+          </div>
+          <div id="menu-item-paint" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span class="text-lg">🎨</span><span>ペイント</span>
+          </div>
+          <div id="menu-item-calc" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span class="text-lg">🔢</span><span>電卓</span>
+          </div>
+          <div id="menu-item-notepad" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span class="text-lg">📝</span><span>メモ帳</span>
+          </div>
+        </div>
+        <!-- 右カラム（システム・ウイルス） -->
+        <div class="bg-[#D3E5FA] p-1.5 space-y-1 text-[#00136B]">
+          <div id="menu-item-mydocs" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2 font-bold">
+            <span>📂</span><span>マイ ドキュメント</span>
+          </div>
+          <div id="menu-item-mycomp" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2 font-bold">
+            <span>💻</span><span>マイ コンピュータ</span>
+          </div>
+          <div id="menu-item-sysinfo" class="p-1.5 hover:bg-[#316AC5] hover:text-white rounded cursor-pointer flex items-center gap-2">
+            <span>🖥️</span><span>システム情報</span>
+          </div>
+          <div class="border-t border-blue-300 my-1"></div>
+          <div id="menu-item-redzone" class="p-1.5 hover:bg-red-600 hover:text-white rounded cursor-pointer flex items-center gap-2 font-bold text-red-700">
+            <span>☣️</span><span>redzone.exe</span>
+          </div>
+          <div id="menu-item-curse" class="p-1.5 hover:bg-purple-700 hover:text-white rounded cursor-pointer flex items-center gap-2 font-bold text-purple-800">
+            <span>👁️</span><span>無限増殖.exe</span>
+          </div>
+        </div>
+      </div>
+      <div class="bg-gradient-to-r from-[#3168D5] to-[#4993E6] p-1.5 flex justify-end gap-2 border-t border-blue-400">
+        <button id="btn-xp-shutdown" class="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer shadow">
+          <span>⏻</span><span>再起動 / リセット</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 下部タスクバー -->
+    <div class="xp-taskbar">
+      <div class="flex items-center h-full flex-1 overflow-hidden">
+        <button id="xp-start-btn" class="xp-start-btn flex-shrink-0">
+          <span class="text-base">🪟</span>
+          <span>スタート</span>
+        </button>
+        <div id="xp-task-explorers" class="flex items-center gap-1 px-2 overflow-x-auto flex-1"></div>
+      </div>
+      <!-- 通知領域（タスクトレイ） -->
+      <div class="h-full bg-[#0F8EEA] border-l border-[#16429B] px-3 flex items-center gap-2 text-white text-xs flex-shrink-0 shadow-inner">
+        <span title="セキュリティ警告">🛡️</span>
+        <span title="音量">🔊</span>
+        <span id="xp-clock" class="font-mono">21:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- redzone.exe ブルースクリーン -->
+  <div id="xp-bsod" class="text-xs sm:text-sm md:text-base">
+    <div class="max-w-3xl space-y-4">
+      <p>A problem has been detected and Windows has been shut down to prevent damage to your computer.</p>
+      <p class="font-bold">REDZONE_GDI_OVERFLOW_EXCEPTION</p>
+      <p>Technical information:</p>
+      <p class="font-bold">*** STOP: 0x000000FE (0xREDZ0NE0, 0x00000001, 0xDEAD0666, 0x00000000)</p>
+      <p class="pt-6 text-blue-200 text-xs">画面をクリックすると Windows XP を再起動します...</p>
+    </div>
+  </div>
+
+  <!-- 無限増殖.exe オーバーレイ -->
+  <div id="curse-exe-overlay">
+    <div id="curse-windows-area" class="w-full h-full relative"></div>
+    <button id="btn-exit-curse" class="fixed bottom-4 right-4 z-[99999] bg-red-700 hover:bg-red-600 text-white text-xs px-3 py-1.5 rounded border border-white cursor-pointer">
+      ✕ 強制終了してXPに戻る
+    </button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 基本状態管理・時計・右クリックメニュー・スタートメニュー
+    // =========================================================================
+    let windowZIndex = 200;
+    const explorersContainer = document.getElementById('xp-explorers-container');
+    const taskExplorers = document.getElementById('xp-task-explorers');
+    const startMenu = document.getElementById('xp-start-menu');
+    const contextMenu = document.getElementById('xp-context-menu');
+
+    // 仮想マイドキュメント保存ストレージ
+    const savedVirtualFiles = [
+      { id: 'doc-welcome', name: 'ようこそ_WindowsXP.txt', type: 'text', icon: '📝', content: 'Windows XP Professional へようこそ！\nこのOSでは Word・Excel・PowerPoint・ペイント・メモ帳・VS Code・Google Chrome がすべて実際に動作します。' }
+    ];
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('xp-clock').textContent = `${hh}:${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    // スタートメニュー開閉
+    document.getElementById('xp-start-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      contextMenu.style.display = 'none';
+      startMenu.style.display = startMenu.style.display === 'flex' ? 'none' : 'flex';
+    });
+
+    // デスクトップ右クリックメニュー
+    document.getElementById('xp-desktop').addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.xp-window') || e.target.closest('.xp-taskbar')) return;
+      e.preventDefault();
+      startMenu.style.display = 'none';
+      contextMenu.style.left = Math.min(window.innerWidth - 180, e.clientX) + 'px';
+      contextMenu.style.top = Math.min(window.innerHeight - 150, e.clientY) + 'px';
+      contextMenu.style.display = 'block';
+    });
+
+    document.addEventListener('click', () => {
+      startMenu.style.display = 'none';
+      contextMenu.style.display = 'none';
+    });
+
+    // 右クリックメニューの各項目
+    document.getElementById('ctx-refresh').addEventListener('click', () => {
+      const desk = document.getElementById('xp-desktop');
+      desk.style.opacity = '0.7';
+      setTimeout(() => { desk.style.opacity = '1'; }, 90);
+    });
+    document.getElementById('ctx-new-doc').addEventListener('click', () => openXPWord());
+    document.getElementById('ctx-new-html').addEventListener('click', () => openXPVSCode());
+    document.getElementById('ctx-open-chrome').addEventListener('click', () => openXPChrome());
+    document.getElementById('ctx-properties').addEventListener('click', () => openXPSystemProperties());
+
+    // ダウンロードヘルパー
+    function downloadBlobFile(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // 仮想マイドキュメント保存＆通知ヘルパー
+    function saveToVirtualDocs(name, type, icon, content, mimeType = 'text/plain;charset=utf-8') {
+      const existingIdx = savedVirtualFiles.findIndex(f => f.name === name);
+      if (existingIdx >= 0) {
+        savedVirtualFiles[existingIdx].content = content;
+      } else {
+        savedVirtualFiles.unshift({
+          id: 'file-' + Date.now(),
+          name,
+          type,
+          icon,
+          content
+        });
+      }
+      if (content instanceof Blob) {
+        downloadBlobFile(content, name);
+      } else {
+        downloadBlobFile(new Blob([content], { type: mimeType }), name);
+      }
+    }
+
+    // =========================================================================
+    // 2. 共通ウィンドウ管理（ドラッグ移動・最小化・全画面最大化・タスクバー連動）
+    // =========================================================================
+    function attachWindowControls(win, iconText, titleText) {
+      win.style.zIndex = ++windowZIndex;
+
+      // タスクバーボタン作成
+      const taskBtn = document.createElement('button');
+      taskBtn.className = 'h-6 px-2.5 bg-[#3980F4] hover:bg-[#5294FF] text-white text-xs rounded border border-[#1941A5] flex items-center gap-1.5 max-w-[160px] truncate shadow-inner cursor-pointer';
+      taskBtn.innerHTML = `<span>${iconText}</span><span class="truncate">${titleText}</span>`;
+      taskExplorers.appendChild(taskBtn);
+
+      const bringToFront = () => {
+        win.style.zIndex = ++windowZIndex;
+        win.style.display = 'flex';
+      };
+
+      win.addEventListener('mousedown', bringToFront);
+
+      taskBtn.addEventListener('click', () => {
+        if (win.style.display === 'none') {
+          bringToFront();
+        } else if (parseInt(win.style.zIndex, 10) === windowZIndex) {
+          win.style.display = 'none';
+        } else {
+          bringToFront();
+        }
+      });
+
+      const titlebar = win.querySelector('.xp-titlebar');
+      const minBtn = win.querySelector('.win-min-btn');
+      const maxBtn = win.querySelector('.win-max-btn');
+      const closeBtn = win.querySelector('.win-close-btn');
+
+      // 最小化
+      if (minBtn) {
+        minBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          win.style.display = 'none';
+        });
+      }
+
+      // 全画面モード（最大化 / 復元）切替
+      const toggleMaximize = () => {
+        const isMax = win.classList.toggle('is-maximized');
+        if (maxBtn) {
+          maxBtn.textContent = isMax ? '❐' : '□';
+          maxBtn.title = isMax ? '元のサイズに戻す' : '最大化（全画面モード）';
+        }
+        window.dispatchEvent(new Event('resize'));
+      };
+
+      if (maxBtn) {
+        maxBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMaximize();
+        });
+      }
+
+      if (titlebar) {
+        titlebar.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
+          toggleMaximize();
+        });
+      }
+
+      // 閉じる
+      if (closeBtn) {
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          win.remove();
+          taskBtn.remove();
+        });
+      }
+
+      // ドラッグ移動（最大化中は無効）
+      let isDragging = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      const onPointerDown = (clientX, clientY, target) => {
+        if (target.closest('button') || win.classList.contains('is-maximized')) return;
+        isDragging = true;
+        startX = clientX;
+        startY = clientY;
+        origLeft = win.offsetLeft;
+        origTop = win.offsetTop;
+        bringToFront();
+      };
+
+      const onPointerMove = (clientX, clientY) => {
+        if (!isDragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        win.style.left = Math.max(0, Math.min(window.innerWidth - 120, origLeft + dx)) + 'px';
+        win.style.top = Math.max(0, Math.min(window.innerHeight - 60, origTop + dy)) + 'px';
+      };
+
+      const onPointerUp = () => { isDragging = false; };
+
+      if (titlebar) {
+        titlebar.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY, e.target));
+        titlebar.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }, { passive: true });
+      }
+
+      document.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+      document.addEventListener('touchmove', (e) => {
+        if (isDragging && e.touches.length === 1) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      document.addEventListener('mouseup', onPointerUp);
+      document.addEventListener('touchend', onPointerUp);
+    }
+
+    // =========================================================================
+    // 3. エクスプローラー（マイ コンピュータ / ごみ箱 / マイ ドキュメント / システム情報）
+    // =========================================================================
+    function openXPExplorer(titleText, iconText, bodyHTML) {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '460px';
+      win.style.maxWidth = '95vw';
+      win.style.left = (70 + Math.random() * 80) + 'px';
+      win.style.top = (60 + Math.random() * 60) + 'px';
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5 truncate">
+            <span>${iconText}</span>
+            <span class="truncate">${titleText}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn" title="最小化">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn" title="最大化（全画面モード）">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn" title="閉じる">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 px-2 py-1 text-xs flex items-center gap-3 text-gray-700">
+          <span>ファイル(F)</span><span>編集(E)</span><span>表示(V)</span><span>ヘルプ(H)</span>
+        </div>
+        <div class="bg-white p-4 min-h-[190px] text-xs space-y-3 overflow-y-auto flex-1">
+          ${bodyHTML}
+        </div>
+      `;
+
+      attachWindowControls(win, iconText, titleText);
+
+      const triggerEl = win.querySelector('.drive-d-trigger, .bin-redzone-restore');
+      if (triggerEl) {
+        triggerEl.addEventListener('click', () => openRedzoneDialog());
+      }
+      const curseTriggerEl = win.querySelector('.curse-exe-trigger');
+      if (curseTriggerEl) {
+        curseTriggerEl.addEventListener('click', () => launchCurseExe());
+      }
+
+      explorersContainer.appendChild(win);
+    }
+
+    function openMyComputer() {
+      openXPExplorer('マイ コンピュータ', '💻', `
+        <div class="font-bold text-gray-700 border-b pb-1">ハード ディスク ドライブ</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-2 border rounded hover:bg-blue-50 flex items-center gap-2 cursor-pointer">
+            <span class="text-2xl">💽</span>
+            <div>
+              <div class="font-bold">ローカル ディスク (C:)</div>
+              <div class="text-[10px] text-gray-500">空き領域: 14.8 GB / 40.0 GB</div>
+            </div>
+          </div>
+          <div class="drive-d-trigger p-2 border border-red-300 bg-red-50/40 rounded hover:bg-red-100 flex items-center gap-2 cursor-pointer">
+            <span class="text-2xl">☣️</span>
+            <div>
+              <div class="font-bold text-red-700">隔離領域 (D:) [redzone]</div>
+              <div class="text-[10px] text-red-600">クリックして redzone.exe を起動</div>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openRecycleBin() {
+      openXPExplorer('ごみ箱', '🗑️', `
+        <div class="text-gray-600 mb-2">削除されたシステム危険ファイルが格納されています：</div>
+        <div class="space-y-1.5">
+          <div class="bin-redzone-restore p-2 border rounded hover:bg-blue-50 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">☣️</span>
+              <span class="font-bold text-red-700">redzone.exe</span>
+            </div>
+            <span class="text-[10px] text-blue-600 underline">復元して実行</span>
+          </div>
+          <div class="curse-exe-trigger p-2 border rounded hover:bg-purple-50 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">👁️</span>
+              <span class="font-bold text-purple-800">無限増殖.exe</span>
+            </div>
+            <span class="text-[10px] text-purple-600 underline">実行する</span>
+          </div>
+        </div>
+      `);
+    }
+
+    function openMyDocuments() {
+      const renderList = () => {
+        if (savedVirtualFiles.length === 0) {
+          return '<div class="text-gray-500">保存されたファイルはまだありません。</div>';
+        }
+        return savedVirtualFiles.map((f, idx) => `
+          <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between">
+            <div class="flex items-center gap-2 truncate">
+              <span class="text-lg">${f.icon}</span>
+              <span class="font-bold truncate">${f.name}</span>
+            </div>
+            <button data-dl-idx="${idx}" class="xp-btn text-[11px] flex-shrink-0">💾 再ダウンロード</button>
+          </div>
+        `).join('');
+      };
+
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '460px';
+      win.style.maxWidth = '95vw';
+      win.style.left = '110px';
+      win.style.top = '85px';
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>📂</span><span>マイ ドキュメント</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-blue-50 border-b border-blue-200 px-3 py-1.5 text-[11px] text-blue-800">
+          Word・Excel・PowerPoint・ペイント・メモ帳・VS Code で保存したファイル一覧です。
+        </div>
+        <div class="mydocs-list bg-white p-3 space-y-2 overflow-y-auto flex-1 min-h-[200px] text-xs">
+          ${renderList()}
+        </div>
+      `;
+      attachWindowControls(win, '📂', 'マイ ドキュメント');
+      win.querySelector('.mydocs-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-dl-idx]');
+        if (!btn) return;
+        const file = savedVirtualFiles[parseInt(btn.dataset.dlIdx, 10)];
+        if (!file) return;
+        if (file.content instanceof Blob) {
+          downloadBlobFile(file.content, file.name);
+        } else {
+          downloadBlobFile(new Blob([file.content], { type: 'text/plain;charset=utf-8' }), file.name);
+        }
+      });
+      explorersContainer.appendChild(win);
+    }
+
+    function openXPSystemProperties() {
+      openXPExplorer('システムのプロパティ', '🖥️', `
+        <div class="flex items-start gap-4 p-2">
+          <div class="text-5xl">🪟</div>
+          <div class="space-y-2 text-xs">
+            <div class="font-bold text-sm text-blue-900">システム:</div>
+            <div class="pl-2 space-y-0.5">
+              <div>Microsoft Windows XP</div>
+              <div>Professional</div>
+              <div>Version 2002</div>
+              <div>Service Pack 3</div>
+            </div>
+            <div class="font-bold text-sm text-blue-900 pt-2">コンピュータ:</div>
+            <div class="pl-2 space-y-0.5">
+              <div>Intel(R) Pentium(R) 4 CPU 3.00GHz</div>
+              <div>2.99 GHz, 512 MB RAM</div>
+              <div>物理アドレス拡張</div>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 4. 実用Office＆アクセサリ群（Word / Excel / PowerPoint / ペイント / 電卓 / メモ帳）
+    // =========================================================================
+    function openXPWord() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '520px';
+      win.style.height = '400px';
+      win.style.maxWidth = '95vw';
+      win.style.left = (90 + Math.random() * 50) + 'px';
+      win.style.top = (50 + Math.random() * 40) + 'px';
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>📘</span><span>文書1 - Microsoft Word</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 p-1.5 flex flex-wrap items-center gap-1 text-xs">
+          <button data-cmd="bold" class="xp-btn font-bold px-2">B</button>
+          <button data-cmd="italic" class="xp-btn italic px-2">I</button>
+          <button data-cmd="underline" class="xp-btn underline px-2">U</button>
+          <button data-cmd="justifyLeft" class="xp-btn px-2">左揃え</button>
+          <button data-cmd="justifyCenter" class="xp-btn px-2">中央</button>
+          <div class="flex-1"></div>
+          <input type="text" class="word-filename border border-gray-400 px-1.5 py-0.5 text-xs w-32 bg-white" value="無題の文書.html">
+          <button class="word-save-btn xp-btn font-bold text-blue-800">💾 保存</button>
+        </div>
+        <div class="flex-1 bg-gray-400 p-3 overflow-y-auto flex justify-center">
+          <div class="word-editor bg-white w-full max-w-[440px] min-h-full p-6 shadow text-sm text-black outline-none" contenteditable="true">
+            <h2 style="font-size:18px;font-weight:bold;margin-bottom:8px;">新規ドキュメント</h2>
+            <p>ここに文章を自由に入力できます。太字・斜体・下線などの書式設定や、HTML形式でのファイル保存に対応しています。</p>
+          </div>
+        </div>
+      `;
+      attachWindowControls(win, '📘', 'Microsoft Word');
+
+      win.querySelectorAll('[data-cmd]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.execCommand(btn.dataset.cmd, false, null);
+        });
+      });
+
+      win.querySelector('.word-save-btn').addEventListener('click', () => {
+        const fname = win.querySelector('.word-filename').value.trim() || 'document.html';
+        const htmlContent = `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><body style="font-family:sans-serif;padding:24px;">${win.querySelector('.word-editor').innerHTML}</body></html>`;
+        saveToVirtualDocs(fname, 'word', '📘', htmlContent, 'text/html;charset=utf-8');
+      });
+
+      explorersContainer.appendChild(win);
+    }
+
+    function openXPExcel() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '540px';
+      win.style.height = '390px';
+      win.style.maxWidth = '95vw';
+      win.style.left = (110 + Math.random() * 50) + 'px';
+      win.style.top = (65 + Math.random() * 40) + 'px';
+
+      const rows = 10, cols = 5;
+      const colNames = ['A', 'B', 'C', 'D', 'E'];
+      let tableHTML = `<table class="w-full border-collapse text-xs bg-white"><thead><tr><th class="border bg-gray-200 w-8"></th>`;
+      colNames.forEach(c => { tableHTML += `<th class="border bg-gray-200 py-1 font-bold">${c}</th>`; });
+      tableHTML += `</tr></thead><tbody>`;
+      for (let r = 1; r <= rows; r++) {
+        tableHTML += `<tr><td class="border bg-gray-200 text-center font-bold">${r}</td>`;
+        for (let c = 0; c < cols; c++) {
+          const cellId = `${colNames[c]}${r}`;
+          tableHTML += `<td class="border p-0"><input data-cell="${cellId}" class="excel-cell w-full px-1.5 py-1 outline-none focus:bg-blue-50" /></td>`;
+        }
+        tableHTML += `</tr>`;
+      }
+      tableHTML += `</tbody></table>`;
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>📗</span><span>Book1 - Microsoft Excel</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 p-1.5 flex items-center gap-2 text-xs">
+          <span class="font-bold text-green-800">fx</span>
+          <span class="text-gray-600">数式対応 (例: =A1+B1, =SUM(A1:A5))</span>
+          <div class="flex-1"></div>
+          <button class="excel-calc-btn xp-btn">再計算</button>
+          <button class="excel-csv-btn xp-btn font-bold text-green-800">💾 CSV保存</button>
+        </div>
+        <div class="flex-1 overflow-auto p-1 bg-gray-300">${tableHTML}</div>
+      `;
+      attachWindowControls(win, '📗', 'Microsoft Excel');
+
+      const rawValues = {};
+      const cells = win.querySelectorAll('.excel-cell');
+
+      const evaluateAll = () => {
+        const getVal = (ref) => {
+          const v = rawValues[ref.toUpperCase()] || '';
+          return parseFloat(v) || 0;
+        };
+        cells.forEach(cell => {
+          const id = cell.dataset.cell;
+          const raw = (rawValues[id] || '').trim();
+          if (raw.startsWith('=')) {
+            try {
+              let expr = raw.slice(1).toUpperCase();
+              expr = expr.replace(/SUM\(([A-E])(\d+):([A-E])(\d+)\)/g, (_, c1, r1, c2, r2) => {
+                let sum = 0;
+                const ci1 = colNames.indexOf(c1), ci2 = colNames.indexOf(c2);
+                for (let ci = Math.min(ci1, ci2); ci <= Math.max(ci1, ci2); ci++) {
+                  for (let ri = Math.min(+r1, +r2); ri <= Math.max(+r1, +r2); ri++) {
+                    sum += getVal(`${colNames[ci]}${ri}`);
+                  }
+                }
+                return sum;
+              });
+              expr = expr.replace(/[A-E]\d+/g, (m) => getVal(m));
+              if (/^[0-9+\-*/().\s]+$/.test(expr)) {
+                cell.value = Function(`"use strict"; return (${expr})`)();
+              }
+            } catch (e) {
+              cell.value = '#ERR';
+            }
+          }
+        });
+      };
+
+      cells.forEach(cell => {
+        cell.addEventListener('focus', () => {
+          if (rawValues[cell.dataset.cell] !== undefined) {
+            cell.value = rawValues[cell.dataset.cell];
+          }
+        });
+        cell.addEventListener('blur', () => {
+          rawValues[cell.dataset.cell] = cell.value;
+          evaluateAll();
+        });
+      });
+
+      win.querySelector('.excel-calc-btn').addEventListener('click', evaluateAll);
+      win.querySelector('.excel-csv-btn').addEventListener('click', () => {
+        let csv = '';
+        for (let r = 1; r <= rows; r++) {
+          const rowVals = colNames.map(c => {
+            const el = win.querySelector(`[data-cell="${c}${r}"]`);
+            return `"${(el ? el.value : '').replace(/"/g, '""')}"`;
+          });
+          csv += rowVals.join(',') + '\n';
+        }
+        saveToVirtualDocs('spreadsheet.csv', 'csv', '📗', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+      });
+
+      explorersContainer.appendChild(win);
+    }
+
+    function openXPPowerPoint() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '560px';
+      win.style.height = '410px';
+      win.style.maxWidth = '95vw';
+      win.style.left = (100 + Math.random() * 50) + 'px';
+      win.style.top = (60 + Math.random() * 40) + 'px';
+
+      const slides = [
+        { title: 'プレゼンテーションタイトル', body: 'ここに発表のサブタイトルや要点を入力します', bg: '#1e3a8a', fg: '#ffffff' }
+      ];
+      let currentIdx = 0;
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>📙</span><span>プレゼンテーション1 - Microsoft PowerPoint</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 p-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <button class="ppt-add-btn xp-btn">＋ スライド追加</button>
+          <select class="ppt-theme-sel border border-gray-400 bg-white px-1.5 py-0.5">
+            <option value="#1e3a8a|#ffffff">テーマ: ディープブルー</option>
+            <option value="#ffffff|#111827">テーマ: クリーンホワイト</option>
+            <option value="#7f1d1d|#fef2f2">テーマ: クリムゾン</option>
+          </select>
+          <div class="flex-1"></div>
+          <button class="ppt-save-btn xp-btn font-bold text-orange-800">💾 スライドショーHTML保存</button>
+        </div>
+        <div class="flex-1 flex overflow-hidden">
+          <div class="ppt-thumbs w-32 bg-gray-200 border-r border-gray-400 p-2 space-y-2 overflow-y-auto text-[11px]"></div>
+          <div class="flex-1 bg-gray-500 p-4 flex items-center justify-center">
+            <div class="ppt-canvas w-full h-full rounded shadow-lg p-6 flex flex-col justify-center items-center text-center gap-4">
+              <input class="ppt-title-inp w-full text-center text-xl font-bold bg-transparent border-b border-dashed border-current outline-none" />
+              <textarea class="ppt-body-inp w-full flex-1 text-center text-sm bg-transparent border border-dashed border-current/40 p-2 outline-none resize-none"></textarea>
+            </div>
+          </div>
+        </div>
+      `;
+      attachWindowControls(win, '📙', 'PowerPoint');
+
+      const thumbsEl = win.querySelector('.ppt-thumbs');
+      const canvasEl = win.querySelector('.ppt-canvas');
+      const titleInp = win.querySelector('.ppt-title-inp');
+      const bodyInp = win.querySelector('.ppt-body-inp');
+      const themeSel = win.querySelector('.ppt-theme-sel');
+
+      const render = () => {
+        const s = slides[currentIdx];
+        canvasEl.style.backgroundColor = s.bg;
+        canvasEl.style.color = s.fg;
+        titleInp.value = s.title;
+        bodyInp.value = s.body;
+        themeSel.value = `${s.bg}|${s.fg}`;
+
+        thumbsEl.innerHTML = slides.map((sl, i) => `
+          <div data-slide-idx="${i}" class="p-1.5 border-2 rounded cursor-pointer truncate ${i === currentIdx ? 'border-orange-500 bg-white font-bold' : 'border-gray-400 bg-gray-100'}">
+            ${i + 1}. ${sl.title || '(無題)'}
+          </div>
+        `).join('');
+      };
+
+      titleInp.addEventListener('input', () => { slides[currentIdx].title = titleInp.value; render(); });
+      bodyInp.addEventListener('input', () => { slides[currentIdx].body = bodyInp.value; });
+      themeSel.addEventListener('change', () => {
+        const [bg, fg] = themeSel.value.split('|');
+        slides[currentIdx].bg = bg;
+        slides[currentIdx].fg = fg;
+        render();
+      });
+      thumbsEl.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-slide-idx]');
+        if (item) { currentIdx = +item.dataset.slideIdx; render(); }
+      });
+      win.querySelector('.ppt-add-btn').addEventListener('click', () => {
+        slides.push({ title: `スライド ${slides.length + 1}`, body: '内容を入力してください', bg: '#1e3a8a', fg: '#ffffff' });
+        currentIdx = slides.length - 1;
+        render();
+      });
+      win.querySelector('.ppt-save-btn').addEventListener('click', () => {
+        const deckHtml = `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><title>Slide Deck</title><body style="margin:0;font-family:sans-serif;overflow:hidden;"><div id="s" style="width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;box-sizing:border-box;cursor:pointer;"></div><script>const slides=${JSON.stringify(slides)};let i=0;const r=()=>{const c=slides[i],d=document.getElementById('s');d.style.background=c.bg;d.style.color=c.fg;d.innerHTML='<h1 style="font-size:3rem;">'+c.title+'</h1><p style="font-size:1.5rem;white-space:pre-wrap;">'+c.body+'</p><small style="position:fixed;bottom:16px;">'+(i+1)+'/'+slides.length+' (クリックで次へ)</small>';};document.body.onclick=()=>{i=(i+1)%slides.length;r();};r();<\/script></body></html>`;
+        saveToVirtualDocs('presentation.html', 'ppt', '📙', deckHtml, 'text/html;charset=utf-8');
+      });
+
+      render();
+      explorersContainer.appendChild(win);
+    }
+
+    function openXPPaint() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '500px';
+      win.style.height = '410px';
+      win.style.maxWidth = '95vw';
+      win.style.left = (120 + Math.random() * 40) + 'px';
+      win.style.top = (60 + Math.random() * 40) + 'px';
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>🎨</span><span>無題 - ペイント</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 p-1.5 flex flex-wrap items-center gap-2 text-xs">
+          <label class="flex items-center gap-1">色:<input type="color" class="paint-color w-6 h-6 cursor-pointer" value="#000000"></label>
+          <label class="flex items-center gap-1">太さ:<input type="range" class="paint-size w-20" min="1" max="24" value="4"></label>
+          <button class="paint-clear-btn xp-btn">全消去</button>
+          <div class="flex-1"></div>
+          <button class="paint-save-btn xp-btn font-bold text-blue-800">💾 PNG画像保存</button>
+        </div>
+        <div class="flex-1 bg-gray-400 p-2 overflow-hidden flex items-center justify-center">
+          <canvas class="paint-canvas bg-white shadow cursor-crosshair"></canvas>
+        </div>
+      `;
+      attachWindowControls(win, '🎨', 'ペイント');
+
+      const canvas = win.querySelector('.paint-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 450;
+      canvas.height = 310;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let drawing = false;
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const startDraw = (e) => {
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const moveDraw = (e) => {
+        if (!drawing) return;
+        const p = getPos(e);
+        ctx.strokeStyle = win.querySelector('.paint-color').value;
+        ctx.lineWidth = win.querySelector('.paint-size').value;
+        ctx.lineCap = 'round';
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const endDraw = () => { drawing = false; };
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: true });
+      canvas.addEventListener('touchmove', moveDraw, { passive: true });
+      canvas.addEventListener('touchend', endDraw);
+
+      win.querySelector('.paint-clear-btn').addEventListener('click', () => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      });
+      win.querySelector('.paint-save-btn').addEventListener('click', () => {
+        canvas.toBlob((blob) => {
+          if (blob) saveToVirtualDocs('drawing.png', 'image', '🎨', blob);
+        }, 'image/png');
+      });
+
+      explorersContainer.appendChild(win);
+    }
+
+    function openXPCalculator() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '260px';
+      win.style.left = (150 + Math.random() * 60) + 'px';
+      win.style.top = (90 + Math.random() * 50) + 'px';
+
+      const keys = ['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+'];
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>🔢</span><span>電卓</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="p-3 space-y-2.5 flex-1 flex flex-col justify-center">
+          <input type="text" class="calc-disp w-full bg-white border border-gray-500 px-2 py-1.5 text-right font-mono text-base font-bold" value="0" readonly>
+          <div class="flex justify-end">
+            <button class="calc-clr xp-btn text-red-700 font-bold w-full">C (クリア)</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${keys.map(k => {
+              const isOp = ['/', '*', '-', '+', '='].includes(k);
+              return `<button data-k="${k}" class="calc-key xp-btn py-2 font-bold ${isOp ? 'text-red-700' : 'text-blue-800'}">${k}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      attachWindowControls(win, '🔢', '電卓');
+
+      const disp = win.querySelector('.calc-disp');
+      let expr = '';
+
+      win.querySelector('.calc-clr').addEventListener('click', () => {
+        expr = '';
+        disp.value = '0';
+      });
+      win.querySelectorAll('.calc-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.k;
+          if (k === '=') {
+            try {
+              if (/^[0-9+\-*/.]+$/.test(expr)) {
+                const res = Function(`"use strict"; return (${expr})`)();
+                disp.value = String(res);
+                expr = String(res);
+              }
+            } catch (e) {
+              disp.value = 'Error';
+              expr = '';
+            }
+          } else {
+            expr += k;
+            disp.value = expr;
+          }
+        });
+      });
+
+      explorersContainer.appendChild(win);
+    }
+
+    function openXPNotepad() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '440px';
+      win.style.height = '340px';
+      win.style.maxWidth = '95vw';
+      win.style.left = (130 + Math.random() * 50) + 'px';
+      win.style.top = (75 + Math.random() * 40) + 'px';
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>📝</span><span>無題 - メモ帳</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 p-1.5 flex items-center gap-2 text-xs">
+          <button class="np-time-btn xp-btn">🕒 日時挿入</button>
+          <div class="flex-1"></div>
+          <input type="text" class="np-fname border border-gray-400 bg-white px-1.5 py-0.5 w-28" value="memo.txt">
+          <button class="np-save-btn xp-btn font-bold">💾 保存</button>
+        </div>
+        <textarea class="np-area flex-1 w-full p-2.5 bg-white text-black font-mono text-xs outline-none resize-none" placeholder="ここにメモを入力..."></textarea>
+      `;
+      attachWindowControls(win, '📝', 'メモ帳');
+
+      const area = win.querySelector('.np-area');
+      win.querySelector('.np-time-btn').addEventListener('click', () => {
+        area.value += new Date().toLocaleString('ja-JP') + '\n';
+      });
+      win.querySelector('.np-save-btn').addEventListener('click', () => {
+        const fname = win.querySelector('.np-fname').value.trim() || 'memo.txt';
+        saveToVirtualDocs(fname, 'text', '📝', area.value);
+      });
+
+      explorersContainer.appendChild(win);
+    }
+
+    // =========================================================================
+    // 5. VS Code（HTML/CSS/JS コード補完 + リアルタイム Live Preview + 全画面対応）
+    // =========================================================================
+    function openXPVSCode() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '740px';
+      win.style.height = '470px';
+      win.style.maxWidth = '96vw';
+      win.style.left = '60px';
+      win.style.top = '36px';
+
+      const initialHtml = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 24px; text-align: center; }
+    button { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #2563eb; }
+  </style>
+</head>
+<body>
+  <h1>🚀 VS Code Live Preview</h1>
+  <p>左のエディタでHTMLを書くとリアルタイムに反映されます！</p>
+  <button onclick="alert('クリックされました！')">テストボタン</button>
+</body>
+</html>`;
+
+      const completionDict = [
+        { trigger: '!', label: '! (HTML5 ボイラープレート)', insert: '<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Document</title>\n</head>\n<body>\n  \n</body>\n</html>' },
+        { trigger: 'div', label: '<div>...</div>', insert: '<div></div>' },
+        { trigger: 'button', label: '<button>...</button>', insert: '<button onclick=""></button>' },
+        { trigger: 'h1', label: '<h1>...</h1>', insert: '<h1></h1>' },
+        { trigger: 'p', label: '<p>...</p>', insert: '<p></p>' },
+        { trigger: 'a', label: '<a href="">...</a>', insert: '<a href=""></a>' },
+        { trigger: 'img', label: '<img src="" alt="">', insert: '<img src="" alt="">' },
+        { trigger: 'input', label: '<input type="text">', insert: '<input type="text" placeholder="">' },
+        { trigger: 'style', label: '<style>...</style>', insert: '<style>\n  \n</style>' },
+        { trigger: 'script', label: '<script>...</' + 'script>', insert: '<script>\n  \n</' + 'script>' },
+        { trigger: 'background', label: 'background-color:', insert: 'background-color: #ffffff;' },
+        { trigger: 'display', label: 'display: flex;', insert: 'display: flex;\n  align-items: center;\n  justify-content: center;' },
+        { trigger: 'document', label: 'document.getElementById()', insert: "document.getElementById('')" },
+        { trigger: 'console', label: 'console.log()', insert: 'console.log();' }
+      ];
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>💠</span><span>index.html - Visual Studio Code</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#252526] text-gray-200 px-3 py-1.5 flex flex-wrap items-center gap-2 text-xs border-b border-black">
+          <span class="font-bold text-blue-400">index.html</span>
+          <button class="vscode-tpl-btn bg-[#3c3c3c] hover:bg-[#505050] px-2 py-1 rounded cursor-pointer">📄 雛形リセット</button>
+          <button class="vscode-fs-btn bg-[#3c3c3c] hover:bg-[#505050] px-2 py-1 rounded cursor-pointer">⛶ 大画面切替</button>
+          <div class="flex-1"></div>
+          <input type="text" class="vscode-fname bg-[#1e1e1e] border border-gray-600 px-2 py-0.5 text-xs text-white w-28 rounded" value="index.html">
+          <button class="vscode-save-btn bg-blue-600 hover:bg-blue-500 text-white font-bold px-2.5 py-1 rounded cursor-pointer">💾 HTML保存</button>
+        </div>
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-2 overflow-hidden bg-[#1e1e1e] relative">
+          <!-- 左側: 行番号＋コードエディタ -->
+          <div class="flex overflow-hidden border-r border-gray-700 relative">
+            <pre class="vscode-lines bg-[#1e1e1e] text-gray-500 text-right pr-2 pl-2 py-2 font-mono text-xs select-none overflow-hidden leading-5">1</pre>
+            <textarea class="vscode-editor flex-1 bg-[#1e1e1e] text-[#d4d4d4] font-mono text-xs p-2 outline-none resize-none leading-5 whitespace-pre overflow-auto" spellcheck="false"></textarea>
+            <!-- コード補完ポップアップ -->
+            <div class="vscode-ac hidden absolute left-10 top-10 bg-[#252526] border border-[#454545] shadow-xl rounded text-xs text-gray-200 z-30 min-w-[210px] max-h-44 overflow-y-auto"></div>
+          </div>
+          <!-- 右側: リアルタイム Live Preview -->
+          <div class="flex flex-col bg-white overflow-hidden">
+            <div class="bg-gray-100 border-b px-2 py-1 text-[11px] text-gray-600 flex justify-between items-center">
+              <span>🌐 Live Preview (リアルタイム描画)</span>
+              <span class="text-green-600 font-bold">● Ready</span>
+            </div>
+            <iframe class="vscode-preview flex-1 w-full h-full border-none bg-white"></iframe>
+          </div>
+        </div>
+      `;
+
+      attachWindowControls(win, '💠', 'Visual Studio Code');
+
+      const editor = win.querySelector('.vscode-editor');
+      const linesEl = win.querySelector('.vscode-lines');
+      const preview = win.querySelector('.vscode-preview');
+      const acBox = win.querySelector('.vscode-ac');
+      editor.value = initialHtml;
+
+      let acMatches = [];
+      let acSelectedIdx = 0;
+
+      const syncEditorAndPreview = () => {
+        const lineCount = editor.value.split('\n').length;
+        linesEl.textContent = Array.from({ length: lineCount }, (_, i) => i + 1).join('\n');
+        preview.srcdoc = editor.value;
+      };
+
+      const renderAC = () => {
+        if (acMatches.length === 0) {
+          acBox.classList.add('hidden');
+          return;
+        }
+        acBox.classList.remove('hidden');
+        acBox.innerHTML = acMatches.map((item, idx) => `
+          <div data-ac-idx="${idx}" class="px-2.5 py-1 cursor-pointer flex items-center justify-between ${idx === acSelectedIdx ? 'bg-[#04395e] text-white' : 'hover:bg-[#2a2d2e]'}">
+            <span class="font-mono">${item.label.replace(/</g, '&lt;')}</span>
+            <span class="text-[10px] text-blue-400 ml-2">Tab</span>
+          </div>
+        `).join('');
+      };
+
+      const applyCompletion = (item) => {
+        const pos = editor.selectionStart;
+        const before = editor.value.slice(0, pos);
+        const after = editor.value.slice(pos);
+        const match = before.match(/[a-zA-Z0-9!]+$/);
+        const wordLen = match ? match[0].length : 0;
+        const newBefore = before.slice(0, before.length - wordLen) + item.insert;
+        editor.value = newBefore + after;
+        editor.selectionStart = editor.selectionEnd = newBefore.length;
+        acMatches = [];
+        renderAC();
+        syncEditorAndPreview();
+      };
+
+      editor.addEventListener('scroll', () => {
+        linesEl.scrollTop = editor.scrollTop;
+      });
+
+      editor.addEventListener('input', () => {
+        syncEditorAndPreview();
+        const pos = editor.selectionStart;
+        const before = editor.value.slice(0, pos);
+        const match = before.match(/[a-zA-Z0-9!]+$/);
+        if (match) {
+          const query = match[0].toLowerCase();
+          acMatches = completionDict.filter(d => d.trigger.toLowerCase().startsWith(query));
+          acSelectedIdx = 0;
+          renderAC();
+        } else {
+          acMatches = [];
+          renderAC();
+        }
+      });
+
+      editor.addEventListener('keydown', (e) => {
+        if (!acBox.classList.contains('hidden') && acMatches.length > 0) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            acSelectedIdx = (acSelectedIdx + 1) % acMatches.length;
+            renderAC();
+            return;
+          }
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            acSelectedIdx = (acSelectedIdx - 1 + acMatches.length) % acMatches.length;
+            renderAC();
+            return;
+          }
+          if (e.key === 'Tab' || e.key === 'Enter') {
+            e.preventDefault();
+            applyCompletion(acMatches[acSelectedIdx]);
+            return;
+          }
+          if (e.key === 'Escape') {
+            acMatches = [];
+            renderAC();
+            return;
+          }
+        }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = editor.selectionStart;
+          const end = editor.selectionEnd;
+          editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
+          editor.selectionStart = editor.selectionEnd = start + 2;
+          syncEditorAndPreview();
+        }
+      });
+
+      acBox.addEventListener('mousedown', (e) => {
+        const itemEl = e.target.closest('[data-ac-idx]');
+        if (itemEl) {
+          e.preventDefault();
+          applyCompletion(acMatches[+itemEl.dataset.acIdx]);
+        }
+      });
+
+      win.querySelector('.vscode-tpl-btn').addEventListener('click', () => {
+        editor.value = initialHtml;
+        syncEditorAndPreview();
+      });
+
+      win.querySelector('.vscode-fs-btn').addEventListener('click', () => {
+        win.querySelector('.win-max-btn').click();
+      });
+
+      win.querySelector('.vscode-save-btn').addEventListener('click', () => {
+        const fname = win.querySelector('.vscode-fname').value.trim() || 'index.html';
+        saveToVirtualDocs(fname, 'html', '💠', editor.value, 'text/html;charset=utf-8');
+      });
+
+      syncEditorAndPreview();
+      explorersContainer.appendChild(win);
+    }
+
+    // =========================================================================
+    // 6. Google Chrome（AIによる概要 + Google検索グラウンディング + OS内Web閲覧 + ブックマーク）
+    // =========================================================================
+    const chromeBookmarks = [
+      { title: '✨ 今日の最新ニュース', query: '日本 今日の最新ニュース 要約' },
+      { title: '🪟 Windows XP の歴史', query: 'Windows XP 歴史 特徴' },
+      { title: '🌐 Wikipedia', query: 'https://ja.wikipedia.org' }
+    ];
+
+    async function fetchGeminiWithSearch(userQuery, systemPrompt) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        tools: [{ google_search: {} }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const result = await response.json();
+          const candidate = result.candidates?.[0];
+          const text = candidate?.content?.parts?.[0]?.text || '情報を取得できませんでした。';
+          const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
+          const sources = attributions
+            .map(a => ({ uri: a.web?.uri, title: a.web?.title }))
+            .filter(s => s.uri && s.title);
+          return { text, sources };
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+      }
+    }
+
+    function openXPChrome() {
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '760px';
+      win.style.height = '490px';
+      win.style.maxWidth = '96vw';
+      win.style.left = '55px';
+      win.style.top = '32px';
+
+      const tabs = [
+        { id: 1, title: '新しいタブ', query: '', mode: 'home', summary: '', sources: [], pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false }
+      ];
+      let activeTabId = 1;
+      let tabCounter = 1;
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>🌐</span><span>Google Chrome</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <!-- タブバー -->
+        <div class="bg-[#dee1e6] px-2 pt-1.5 flex items-center gap-1 border-b border-gray-300 overflow-x-auto">
+          <div class="chrome-tabs flex items-center gap-1"></div>
+          <button class="chrome-new-tab px-2 py-0.5 text-sm font-bold text-gray-700 hover:bg-gray-300 rounded-full cursor-pointer" title="新しいタブ">＋</button>
+        </div>
+        <!-- アドレスバー＋ブックマーク追加ボタン -->
+        <div class="bg-white px-2.5 py-1.5 flex items-center gap-2 border-b border-gray-200">
+          <button class="chrome-back-btn text-gray-600 hover:bg-gray-100 px-1.5 py-0.5 rounded cursor-pointer" title="検索結果に戻る">←</button>
+          <button class="chrome-home-btn text-gray-600 hover:bg-gray-100 px-1.5 py-0.5 rounded cursor-pointer" title="ホーム">🏠</button>
+          <form class="chrome-search-form flex-1 flex items-center bg-[#f1f3f4] rounded-full px-3 py-1 border border-transparent focus-within:border-blue-500 focus-within:bg-white">
+            <span class="text-xs text-gray-500 mr-2">🔍</span>
+            <input type="text" class="chrome-omnibox flex-1 bg-transparent text-xs text-gray-800 outline-none" placeholder="Google で検索、または URL を入力">
+            <button type="button" class="chrome-bm-star text-sm text-gray-500 hover:text-yellow-500 ml-2 cursor-pointer" title="このページをブックマークに追加/解除">☆</button>
+          </form>
+          <button class="chrome-go-btn bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full cursor-pointer">検索</button>
+        </div>
+        <!-- ブックマークバー -->
+        <div class="chrome-bm-bar bg-[#f8f9fa] px-2.5 py-1 flex items-center gap-1.5 border-b border-gray-200 overflow-x-auto text-[11px]"></div>
+        <!-- コンテンツ描画領域 -->
+        <div class="chrome-body flex-1 bg-white overflow-y-auto"></div>
+      `;
+
+      attachWindowControls(win, '🌐', 'Google Chrome');
+
+      const tabsEl = win.querySelector('.chrome-tabs');
+      const omnibox = win.querySelector('.chrome-omnibox');
+      const bmStar = win.querySelector('.chrome-bm-star');
+      const bmBar = win.querySelector('.chrome-bm-bar');
+      const bodyEl = win.querySelector('.chrome-body');
+
+      const getActiveTab = () => tabs.find(t => t.id === activeTabId) || tabs[0];
+
+      const renderBookmarksBar = () => {
+        const cur = getActiveTab();
+        const curVal = cur.mode === 'page' ? cur.pageUrl : cur.query;
+        const isBookmarked = curVal && chromeBookmarks.some(b => b.query === curVal);
+        bmStar.textContent = isBookmarked ? '★' : '☆';
+        bmStar.className = `chrome-bm-star text-sm ml-2 cursor-pointer ${isBookmarked ? 'text-yellow-500' : 'text-gray-500 hover:text-yellow-500'}`;
+
+        bmBar.innerHTML = chromeBookmarks.map((b, idx) => `
+          <div class="flex items-center bg-white hover:bg-blue-50 border border-gray-200 rounded-full px-2 py-0.5 gap-1 flex-shrink-0">
+            <button data-bm-open="${idx}" class="text-gray-700 truncate max-w-[140px] cursor-pointer">${b.title}</button>
+            <button data-bm-del="${idx}" class="text-gray-400 hover:text-red-500 ml-0.5 cursor-pointer" title="削除">×</button>
+          </div>
+        `).join('');
+      };
+
+      const renderTabs = () => {
+        tabsEl.innerHTML = tabs.map(t => `
+          <div data-tab-id="${t.id}" class="px-3 py-1 rounded-t-lg text-xs flex items-center gap-2 max-w-[170px] cursor-pointer ${t.id === activeTabId ? 'bg-white text-gray-900 font-bold shadow-sm' : 'bg-[#cfd4dc] text-gray-600 hover:bg-gray-200'}">
+            <span class="truncate">${t.title}</span>
+            ${tabs.length > 1 ? `<span data-close-tab="${t.id}" class="hover:bg-gray-300 rounded-full px-1">×</span>` : ''}
+          </div>
+        `).join('');
+      };
+
+      const renderBody = () => {
+        const tab = getActiveTab();
+        omnibox.value = tab.mode === 'page' ? tab.pageUrl : tab.query;
+        renderTabs();
+        renderBookmarksBar();
+
+        if (tab.mode === 'loading') {
+          bodyEl.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center p-8 text-center space-y-3">
+              <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+              <div class="text-sm font-bold text-gray-700">Google 検索＆AIによる概要を生成中...</div>
+              <div class="text-xs text-gray-500">最新のWeb情報から要点をまとめています</div>
+            </div>
+          `;
+          return;
+        }
+
+        if (tab.mode === 'page') {
+          bodyEl.innerHTML = `
+            <div class="flex flex-col h-full">
+              <div class="bg-blue-50 border-b border-blue-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 truncate">
+                  <button class="chrome-back-results bg-white border border-gray-300 hover:bg-gray-100 px-2 py-0.5 rounded font-bold cursor-pointer">← 検索結果に戻る</button>
+                  <span class="font-bold text-blue-900 truncate">${tab.pageTitle}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button class="chrome-toggle-iframe px-2 py-0.5 rounded border text-[11px] cursor-pointer ${tab.iframeMode ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'}">
+                    ${tab.iframeMode ? '📖 OS内リーダー閲覧へ切替' : '🖼️ 生フレーム埋め込み表示'}
+                  </button>
+                </div>
+              </div>
+              ${tab.iframeMode
+                ? `<iframe src="${tab.pageUrl}" class="flex-1 w-full h-full border-none bg-white"></iframe>`
+                : `<div class="p-5 max-w-3xl mx-auto space-y-3 text-sm text-gray-800 leading-relaxed">
+                    <div class="text-xs text-gray-400 break-all">${tab.pageUrl}</div>
+                    <h1 class="text-xl font-bold text-gray-900 border-b pb-2">${tab.pageTitle}</h1>
+                    <div class="whitespace-pre-wrap">${tab.pageHtml}</div>
+                  </div>`
+              }
+            </div>
+          `;
+          const backBtn = bodyEl.querySelector('.chrome-back-results');
+          if (backBtn) backBtn.addEventListener('click', () => { tab.mode = tab.sources.length ? 'results' : 'home'; renderBody(); });
+          const toggleBtn = bodyEl.querySelector('.chrome-toggle-iframe');
+          if (toggleBtn) toggleBtn.addEventListener('click', () => { tab.iframeMode = !tab.iframeMode; renderBody(); });
+          return;
+        }
+
+        if (tab.mode === 'results') {
+          const sourcesHtml = tab.sources.length > 0
+            ? tab.sources.map((s, idx) => `
+                <div data-src-idx="${idx}" class="chrome-result-item p-3 border border-gray-200 rounded-lg hover:bg-blue-50/60 cursor-pointer transition">
+                  <div class="text-[11px] text-green-700 truncate">${s.uri}</div>
+                  <div class="text-sm font-bold text-blue-700 hover:underline mt-0.5">${s.title}</div>
+                  <div class="text-[11px] text-gray-500 mt-1">クリックしてこのOS内のChrome画面でページ内容を閲覧</div>
+                </div>
+              `).join('')
+            : '<div class="text-xs text-gray-500">関連する外部リンクが見つかりませんでした。</div>';
+
+          bodyEl.innerHTML = `
+            <div class="p-4 max-w-3xl mx-auto space-y-4">
+              <!-- AI による概要カード -->
+              <div class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 rounded-xl p-4 shadow-sm">
+                <div class="flex items-center gap-2 text-xs font-bold text-indigo-800 mb-2">
+                  <span class="text-base">✨</span>
+                  <span>AI による概要 (AI Overview)</span>
+                </div>
+                <div class="text-xs sm:text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">${tab.summary}</div>
+              </div>
+              <!-- Web検索結果リンク一覧 -->
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold text-gray-500">Web 検索結果（OS内ブラウザ閲覧対応）</div>
+                ${sourcesHtml}
+              </div>
+            </div>
+          `;
+
+          bodyEl.querySelectorAll('.chrome-result-item').forEach(el => {
+            el.addEventListener('click', () => {
+              const src = tab.sources[+el.dataset.srcIdx];
+              if (src) openPageInChrome(tab, src.title, src.uri);
+            });
+          });
+          return;
+        }
+
+        // ホーム画面
+        bodyEl.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div class="text-4xl font-bold tracking-tight">
+              <span class="text-blue-600">G</span><span class="text-red-500">o</span><span class="text-yellow-500">o</span><span class="text-blue-600">g</span><span class="text-green-600">l</span><span class="text-red-500">e</span>
+            </div>
+            <p class="text-xs text-gray-500">実際のWeb検索・AIによる概要表示・OS内Webページ閲覧に対応しています</p>
+            <div class="flex flex-wrap justify-center gap-2 max-w-md">
+              <button data-quick="日本の最新テクノロジーニュース" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">📰 最新ニュースを検索</button>
+              <button data-quick="Windows XP の名作フリーソフト" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">🪟 Windows XP 豆知識</button>
+              <button data-quick="面白い雑学 今日の豆知識" class="quick-q bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-full cursor-pointer">💡 今日の豆知識</button>
+            </div>
+          </div>
+        `;
+        bodyEl.querySelectorAll('.quick-q').forEach(btn => {
+          btn.addEventListener('click', () => executeChromeSearch(tab, btn.dataset.quick));
+        });
+      };
+
+      const openPageInChrome = async (tab, title, url) => {
+        tab.mode = 'loading';
+        tab.title = title;
+        tab.pageTitle = title;
+        tab.pageUrl = url;
+        tab.iframeMode = false;
+        renderBody();
+        try {
+          const res = await fetchGeminiWithSearch(
+            `次のWebページ「${title}」（URL: ${url}）の最新の掲載内容・記事本文・構成を詳しく日本語で再現してまとめてください。`,
+            'あなたはWebブラウザのリーダーモードエンジンです。指定されたURLやページタイトルの最新の内容を見出し付きでわかりやすく詳しくまとめて出力してください。'
+          );
+          tab.pageHtml = res.text;
+          tab.mode = 'page';
+        } catch (e) {
+          tab.pageHtml = 'ページの読み込み中にエラーが発生しました。右上の「生フレーム埋め込み表示」も試してみてください。';
+          tab.mode = 'page';
+        }
+        renderBody();
+      };
+
+      const executeChromeSearch = async (tab, rawInput) => {
+        const q = rawInput.trim();
+        if (!q) return;
+
+        if (/^https?:\/\//i.test(q)) {
+          await openPageInChrome(tab, q, q);
+          return;
+        }
+
+        tab.query = q;
+        tab.title = q;
+        tab.mode = 'loading';
+        renderBody();
+
+        try {
+          const res = await fetchGeminiWithSearch(
+            q,
+            'あなたはGoogle検索の「AIによる概要」です。最新の検索結果に基づき、質問やキーワードに対する分かりやすく正確な要約を日本語で3〜5文程度で簡潔にまとめてください。'
+          );
+          tab.summary = res.text;
+          tab.sources = res.sources;
+          tab.mode = 'results';
+        } catch (e) {
+          tab.summary = '検索情報の取得中にエラーが発生しました。もう一度お試しください。';
+          tab.sources = [];
+          tab.mode = 'results';
+        }
+        renderBody();
+      };
+
+      // イベント登録
+      win.querySelector('.chrome-search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        executeChromeSearch(getActiveTab(), omnibox.value);
+      });
+      win.querySelector('.chrome-go-btn').addEventListener('click', () => {
+        executeChromeSearch(getActiveTab(), omnibox.value);
+      });
+      win.querySelector('.chrome-home-btn').addEventListener('click', () => {
+        const tab = getActiveTab();
+        tab.mode = 'home';
+        tab.title = '新しいタブ';
+        tab.query = '';
+        renderBody();
+      });
+      win.querySelector('.chrome-back-btn').addEventListener('click', () => {
+        const tab = getActiveTab();
+        if (tab.mode === 'page') {
+          tab.mode = tab.sources.length ? 'results' : 'home';
+          renderBody();
+        }
+      });
+
+      // ブックマーク追加・解除・クリック
+      bmStar.addEventListener('click', () => {
+        const tab = getActiveTab();
+        const val = (tab.mode === 'page' ? tab.pageUrl : tab.query) || omnibox.value.trim();
+        if (!val) return;
+        const idx = chromeBookmarks.findIndex(b => b.query === val);
+        if (idx >= 0) {
+          chromeBookmarks.splice(idx, 1);
+        } else {
+          chromeBookmarks.push({ title: tab.title || val, query: val });
+        }
+        renderBookmarksBar();
+      });
+
+      bmBar.addEventListener('click', (e) => {
+        const openBtn = e.target.closest('[data-bm-open]');
+        if (openBtn) {
+          const bm = chromeBookmarks[+openBtn.dataset.bmOpen];
+          if (bm) executeChromeSearch(getActiveTab(), bm.query);
+          return;
+        }
+        const delBtn = e.target.closest('[data-bm-del]');
+        if (delBtn) {
+          chromeBookmarks.splice(+delBtn.dataset.bmDel, 1);
+          renderBookmarksBar();
+        }
+      });
+
+      // タブ追加・切り替え・閉じる
+      win.querySelector('.chrome-new-tab').addEventListener('click', () => {
+        tabCounter++;
+        const newTab = { id: tabCounter, title: '新しいタブ', query: '', mode: 'home', summary: '', sources: [], pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false };
+        tabs.push(newTab);
+        activeTabId = newTab.id;
+        renderBody();
+      });
+
+      tabsEl.addEventListener('click', (e) => {
+        const closeId = e.target.closest('[data-close-tab]');
+        if (closeId && tabs.length > 1) {
+          e.stopPropagation();
+          const cid = +closeId.dataset.closeTab;
+          const idx = tabs.findIndex(t => t.id === cid);
+          tabs.splice(idx, 1);
+          if (activeTabId === cid) activeTabId = tabs[Math.max(0, idx - 1)].id;
+          renderBody();
+          return;
+        }
+        const tabEl = e.target.closest('[data-tab-id]');
+        if (tabEl) {
+          activeTabId = +tabEl.dataset.tabId;
+          renderBody();
+        }
+      });
+
+      renderBody();
+      explorersContainer.appendChild(win);
+    }
+
+    // =========================================================================
+    // 7. ウイルスジョークプログラム（redzone.exe & 無限増殖.exe）
+    // =========================================================================
+    const redzoneDialog = document.getElementById('redzone-dialog');
+    let redzoneRunning = false;
+    let redzoneTimers = [];
+
+    function openRedzoneDialog() {
+      redzoneDialog.classList.remove('hidden');
+      redzoneDialog.style.zIndex = ++windowZIndex;
+    }
+
+    document.getElementById('redzone-dialog-x').addEventListener('click', () => redzoneDialog.classList.add('hidden'));
+    document.getElementById('btn-cancel-redzone').addEventListener('click', () => redzoneDialog.classList.add('hidden'));
+
+    document.getElementById('btn-run-redzone').addEventListener('click', () => {
+      if (redzoneRunning) return;
+      redzoneRunning = true;
+      redzoneDialog.classList.add('hidden');
+
+      const desktop = document.getElementById('xp-desktop');
+      desktop.classList.add('redzone-chaos');
+
+      // 警告エラーポップアップ連鎖
+      const msgs = [
+        'GDI_DRAW_ERROR: 0x0000REDZ',
+        'WARNING: SYSTEM_INTEGRITY_COMPROMISED',
+        'FATAL: MEMORY_CORRUPTION_DETECTED',
+        'redzone.exe がシステム領域を上書きしています...'
+      ];
+
+      const popupTimer = setInterval(() => {
+        const p = document.createElement('div');
+        p.className = 'redzone-error-popup';
+        p.style.left = Math.random() * Math.max(10, window.innerWidth - 300) + 'px';
+        p.style.top = Math.random() * Math.max(10, window.innerHeight - 130) + 'px';
+        p.innerHTML = `
+          <div class="bg-red-700 text-white px-2 py-1 text-xs font-bold flex justify-between">
+            <span>☣️ redzone.exe</span><span>×</span>
+          </div>
+          <div class="p-3 text-xs text-black flex items-center gap-2">
+            <span class="text-2xl">❌</span>
+            <span class="font-bold">${msgs[Math.floor(Math.random() * msgs.length)]}</span>
+          </div>
+        `;
+        document.body.appendChild(p);
+      }, 220);
+      redzoneTimers.push(popupTimer);
+
+      // 5秒後にブルースクリーンへ
+      const bsodTimer = setTimeout(() => {
+        clearInterval(popupTimer);
+        document.querySelectorAll('.redzone-error-popup').forEach(el => el.remove());
+        desktop.classList.remove('redzone-chaos');
+        document.getElementById('xp-bsod').style.display = 'block';
+      }, 5000);
+      redzoneTimers.push(bsodTimer);
+    });
+
+    document.getElementById('xp-bsod').addEventListener('click', () => {
+      redzoneTimers.forEach(t => clearTimeout(t));
+      redzoneTimers = [];
+      redzoneRunning = false;
+      document.getElementById('xp-bsod').style.display = 'none';
+    });
+
+    // 無限増殖.exe
+    let curseTimer = null;
+    function launchCurseExe() {
+      const overlay = document.getElementById('curse-exe-overlay');
+      const area = document.getElementById('curse-windows-area');
+      area.innerHTML = '';
+      overlay.style.display = 'block';
+
+      let count = 0;
+      curseTimer = setInterval(() => {
+        if (count++ > 65) {
+          clearInterval(curseTimer);
+          return;
+        }
+        const w = document.createElement('div');
+        w.className = 'cursed-mini-win';
+        w.style.left = Math.random() * Math.max(10, window.innerWidth - 280) + 'px';
+        w.style.top = Math.random() * Math.max(10, window.innerHeight - 170) + 'px';
+        w.innerHTML = `
+          <div class="bg-red-900 text-white px-2 py-1 text-xs flex justify-between">
+            <span>👁️ 無限増殖.exe</span><span>×</span>
+          </div>
+          <div class="flex-1 flex items-center justify-center text-red-500 font-bold text-sm">
+            逃ガサナイ... #${count}
+          </div>
+        `;
+        area.appendChild(w);
+      }, 130);
+    }
+
+    document.getElementById('btn-exit-curse').addEventListener('click', () => {
+      clearInterval(curseTimer);
+      document.getElementById('curse-exe-overlay').style.display = 'none';
+      document.getElementById('curse-windows-area').innerHTML = '';
+    });
+
+    // =========================================================================
+    // 8. デスクトップアイコン（重複起動防止付き）＆スタートメニュー紐付け
+    // =========================================================================
+    function setupDesktopIcon(id, action) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let lastTap = 0;
+      let lastLaunch = 0;
+
+      const triggerOnce = () => {
+        const now = Date.now();
+        if (now - lastLaunch < 350) return;
+        lastLaunch = now;
+        action();
+      };
+
+      el.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        triggerOnce();
+      });
+
+      el.addEventListener('touchend', (e) => {
+        const now = Date.now();
+        if (now - lastTap < 400) {
+          e.preventDefault();
+          triggerOnce();
+        }
+        lastTap = now;
+      });
+    }
+
+    setupDesktopIcon('icon-mycomputer', openMyComputer);
+    setupDesktopIcon('icon-mydocs', openMyDocuments);
+    setupDesktopIcon('icon-recyclebin', openRecycleBin);
+    setupDesktopIcon('icon-word', openXPWord);
+    setupDesktopIcon('icon-excel', openXPExcel);
+    setupDesktopIcon('icon-ppt', openXPPowerPoint);
+    setupDesktopIcon('icon-paint', openXPPaint);
+    setupDesktopIcon('icon-calc', openXPCalculator);
+    setupDesktopIcon('icon-notepad', openXPNotepad);
+    setupDesktopIcon('icon-redzone', openRedzoneDialog);
+    setupDesktopIcon('icon-curse', launchCurseExe);
+    setupDesktopIcon('icon-vscode', openXPVSCode);
+    setupDesktopIcon('icon-chrome', openXPChrome);
+
+    // スタートメニュー項目紐付け
+    document.getElementById('menu-item-chrome').addEventListener('click', openXPChrome);
+    document.getElementById('menu-item-vscode').addEventListener('click', openXPVSCode);
+    document.getElementById('menu-item-word').addEventListener('click', openXPWord);
+    document.getElementById('menu-item-excel').addEventListener('click', openXPExcel);
+    document.getElementById('menu-item-ppt').addEventListener('click', openXPPowerPoint);
+    document.getElementById('menu-item-paint').addEventListener('click', openXPPaint);
+    document.getElementById('menu-item-calc').addEventListener('click', openXPCalculator);
+    document.getElementById('menu-item-notepad').addEventListener('click', openXPNotepad);
+    document.getElementById('menu-item-mydocs').addEventListener('click', openMyDocuments);
+    document.getElementById('menu-item-mycomp').addEventListener('click', openMyComputer);
+    document.getElementById('menu-item-sysinfo').addEventListener('click', openXPSystemProperties);
+    document.getElementById('menu-item-redzone').addEventListener('click', openRedzoneDialog);
+    document.getElementById('menu-item-curse').addEventListener('click', launchCurseExe);
+
+    document.getElementById('btn-xp-shutdown').addEventListener('click', () => {
+      explorersContainer.innerHTML = '';
+      taskExplorers.innerHTML = '';
+    });
+  </script>
+</body>
+</html>
