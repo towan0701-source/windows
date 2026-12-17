@@ -43,6 +43,23 @@
       overflow: hidden;
     }
 
+    /* Windows XP 風の右スクロールバー */
+    .xp-scrollbar::-webkit-scrollbar {
+      width: 14px;
+    }
+    .xp-scrollbar::-webkit-scrollbar-track {
+      background: #ECE9D8;
+      border-left: 1px solid #ACA899;
+    }
+    .xp-scrollbar::-webkit-scrollbar-thumb {
+      background: linear-gradient(90deg, #C7D8F9 0%, #9EBDF5 100%);
+      border: 1px solid #4F7EC9;
+      border-radius: 2px;
+    }
+    .xp-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(90deg, #A9C5F7 0%, #7BA7F2 100%);
+    }
+
     /* 最大化（全画面モード）時のスタイル */
     .xp-window.is-maximized {
       left: 0 !important;
@@ -205,7 +222,7 @@
       border: 1px solid #ACA899;
       box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.35);
       padding: 2px;
-      min-width: 170px;
+      min-width: 190px;
       z-index: 60000;
       display: none;
       font-size: 12px;
@@ -281,6 +298,15 @@
       flex-direction: column;
       overflow: hidden;
     }
+
+    /* Windows XP 起動画面（ブート画面）ローディングバー */
+    @keyframes xpBootSlide {
+      0% { transform: translateX(-60px); }
+      100% { transform: translateX(180px); }
+    }
+    .xp-boot-bar-runner {
+      animation: xpBootSlide 1.5s linear infinite;
+    }
   </style>
 </head>
 <body>
@@ -289,7 +315,7 @@
   <div id="xp-desktop" class="xp-desktop">
 
     <!-- デスクトップアイコン群（縦6行×列グリッド配置） -->
-    <div class="p-3 grid grid-flow-col grid-rows-6 gap-2 w-max max-h-[calc(100vh-40px)]">
+    <div id="xp-desktop-icons" class="p-3 grid grid-flow-col grid-rows-6 gap-2 w-max max-h-[calc(100vh-40px)]">
       <!-- 1列目 -->
       <div id="icon-mycomputer" class="xp-icon">
         <div class="text-3xl drop-shadow">💻</div>
@@ -357,6 +383,9 @@
         <div class="text-3xl drop-shadow">🌐</div>
         <div class="xp-icon-label">Google Chrome</div>
       </div>
+
+      <!-- マイドキュメント内の「デスクトップ」フォルダに追加されたファイル・フォルダがここに動的表示されます -->
+      <div id="xp-desktop-dynamic-icons" class="contents"></div>
     </div>
 
     <!-- 開いたアプリウィンドウが格納されるコンテナ -->
@@ -387,6 +416,28 @@
       </div>
     </div>
 
+    <!-- 変更保存確認ダイアログ（保存・保存しない・キャンセル） -->
+    <div id="xp-unsaved-dialog" class="xp-window hidden" style="width: 380px; max-width: 92vw; left: calc(50% - 190px); top: 30%; z-index: 80000;">
+      <div class="xp-titlebar">
+        <div class="flex items-center gap-1.5">
+          <span>⚠️</span>
+          <span id="xp-unsaved-title">確認</span>
+        </div>
+        <button id="xp-unsaved-x" class="xp-win-btn xp-win-btn-close">×</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs text-black">
+        <div class="flex items-start gap-3">
+          <div class="text-3xl">❓</div>
+          <div id="xp-unsaved-message" class="leading-relaxed font-bold pt-1">変更内容を保存しますか？</div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-gray-300">
+          <button id="xp-unsaved-save" class="xp-btn font-bold text-blue-800">保存(S)</button>
+          <button id="xp-unsaved-discard" class="xp-btn">保存しない(N)</button>
+          <button id="xp-unsaved-cancel" class="xp-btn">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
     <!-- デスクトップ右クリックメニュー -->
     <div id="xp-context-menu" class="xp-context-menu">
       <div id="ctx-refresh" class="xp-context-item"><span>最新の情報に更新(E)</span></div>
@@ -395,8 +446,13 @@
       <div id="ctx-new-html" class="xp-context-item"><span>💠 VS Code で HTML作成</span></div>
       <div id="ctx-open-chrome" class="xp-context-item"><span>🌐 Google Chrome を開く</span></div>
       <div class="border-t border-gray-300 my-1"></div>
+      <div id="ctx-change-bg" class="xp-context-item"><span>🖼️ 背景を変更...</span></div>
+      <div id="ctx-reset-bg" class="xp-context-item"><span>🔄 背景を初期状態に戻す</span></div>
+      <div class="border-t border-gray-300 my-1"></div>
       <div id="ctx-properties" class="xp-context-item"><span>プロパティ(R)</span></div>
     </div>
+    <!-- 背景画像選択用の隠しinput -->
+    <input type="file" id="xp-bg-file-input" accept="image/*" class="hidden">
 
     <!-- スタートメニュー -->
     <div id="xp-start-menu" class="xp-start-menu">
@@ -497,9 +553,92 @@
     </button>
   </div>
 
+  <!-- Windows XP シャットダウン確認ダイアログ -->
+  <div id="xp-shutdown-dialog" class="hidden fixed inset-0 bg-black/45 flex items-center justify-center z-[90000]">
+    <div class="w-[340px] max-w-[92vw] rounded-sm overflow-hidden shadow-2xl border-2 border-[#003399]">
+      <div class="bg-[#003399] text-white px-4 py-2.5 flex items-center justify-between font-bold text-sm">
+        <span>Windows の終了</span>
+        <span class="text-lg">🪟</span>
+      </div>
+      <div class="bg-gradient-to-b from-[#5A7EDC] via-[#6B93E6] to-[#5A7EDC] px-6 py-7 flex items-center justify-around gap-4 text-white text-xs">
+        <button id="btn-do-shutdown" class="flex flex-col items-center gap-1.5 hover:scale-105 transition cursor-pointer">
+          <div class="w-10 h-10 rounded bg-[#E0433E] border border-white/80 flex items-center justify-center text-xl shadow-md">⏻</div>
+          <span class="font-bold drop-shadow">電源を切る(U)</span>
+        </button>
+        <button id="btn-do-restart" class="flex flex-col items-center gap-1.5 hover:scale-105 transition cursor-pointer">
+          <div class="w-10 h-10 rounded bg-[#38B000] border border-white/80 flex items-center justify-center text-xl shadow-md">🔄</div>
+          <span class="font-bold drop-shadow">再起動(R)</span>
+        </button>
+      </div>
+      <div class="bg-[#003399] px-4 py-2 flex justify-end">
+        <button id="btn-cancel-shutdown" class="xp-btn px-4 py-1 text-xs">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- シャットダウン進行中・完了画面 -->
+  <div id="xp-poweroff-screen" class="hidden fixed inset-0 bg-[#003399] text-white flex flex-col items-center justify-center z-[99999] p-6 text-center">
+    <div id="xp-poweroff-status" class="space-y-4">
+      <div class="text-3xl font-bold italic tracking-wide flex items-center justify-center gap-2">
+        <span>🪟</span><span>Windows XP</span>
+      </div>
+      <p id="xp-poweroff-msg" class="text-sm sm:text-base font-bold">Windows をシャットダウンしています...</p>
+    </div>
+    <button id="btn-power-on" class="hidden mt-8 px-4 py-2 bg-white/15 hover:bg-white/25 border border-white/60 rounded text-xs cursor-pointer">
+      ⏻ 電源を入れ直す（XPを起動）
+    </button>
+  </div>
+
+  <!-- Windows XP 起動画面（ブートスクリーン） -->
+  <div id="xp-boot-screen" class="fixed inset-0 bg-black text-white flex flex-col items-center justify-center z-[99998] select-none cursor-pointer">
+    <div class="flex flex-col items-center space-y-6">
+      <div class="flex items-end gap-2">
+        <div class="grid grid-cols-2 gap-1 w-14 h-12 -skew-x-6">
+          <div class="bg-[#F25022] rounded-tl-sm shadow-[0_0_10px_#F25022]"></div>
+          <div class="bg-[#7FBA00] rounded-tr-sm shadow-[0_0_10px_#7FBA00]"></div>
+          <div class="bg-[#00A4EF] rounded-bl-sm shadow-[0_0_10px_#00A4EF]"></div>
+          <div class="bg-[#FFB900] rounded-br-sm shadow-[0_0_10px_#FFB900]"></div>
+        </div>
+        <div class="leading-none">
+          <div class="text-xs text-gray-300 tracking-widest mb-1">Microsoft<sup class="text-[8px]">®</sup></div>
+          <div class="text-3xl sm:text-4xl font-bold tracking-tight flex items-baseline gap-1">
+            <span>Windows</span>
+            <span class="text-[#FF6600] text-2xl sm:text-3xl italic font-extrabold">xp</span>
+          </div>
+          <div class="text-xs text-gray-300 tracking-widest mt-0.5">Professional</div>
+        </div>
+      </div>
+
+      <!-- クラシックな青い3ブロックのローディングバー -->
+      <div class="w-[172px] h-4 border-2 border-[#7A7A7A] rounded-[4px] p-[2px] overflow-hidden bg-black relative shadow-inner">
+        <div class="xp-boot-bar-runner flex items-center gap-[3px] h-full w-14">
+          <div class="flex-1 h-full rounded-[1px] bg-gradient-to-b from-[#7DB4FF] via-[#2F68F0] to-[#0E3BB5]"></div>
+          <div class="flex-1 h-full rounded-[1px] bg-gradient-to-b from-[#7DB4FF] via-[#2F68F0] to-[#0E3BB5]"></div>
+          <div class="flex-1 h-full rounded-[1px] bg-gradient-to-b from-[#7DB4FF] via-[#2F68F0] to-[#0E3BB5]"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute bottom-6 inset-x-0 flex items-center justify-between px-8 text-[11px] text-gray-400">
+      <span>Copyright © Microsoft Corporation</span>
+      <span class="hidden sm:inline text-gray-600">クリックでスキップ</span>
+    </div>
+  </div>
+
+  <!-- Windows XP ようこそ画面 -->
+  <div id="xp-welcome-screen" class="hidden fixed inset-0 bg-[#5A7EDC] text-white flex flex-col z-[99997] select-none">
+    <div class="h-14 bg-[#003399] border-b-2 border-[#E59700]"></div>
+    <div class="flex-1 bg-gradient-to-r from-[#5A7EDC] via-[#6B93E6] to-[#5A7EDC] flex items-center justify-center">
+      <div class="text-4xl sm:text-5xl font-bold italic tracking-wider drop-shadow-lg">
+        ようこそ
+      </div>
+    </div>
+    <div class="h-14 bg-[#003399] border-t border-white/30"></div>
+  </div>
+
   <script>
     // =========================================================================
-    // 1. 基本状態管理・時計・右クリックメニュー・スタートメニュー
+    // 1. 基本状態管理・時計・右クリックメニュー・スタートメニュー・背景画像保存
     // =========================================================================
     let windowZIndex = 200;
     const explorersContainer = document.getElementById('xp-explorers-container');
@@ -507,10 +646,98 @@
     const startMenu = document.getElementById('xp-start-menu');
     const contextMenu = document.getElementById('xp-context-menu');
 
-    // 仮想マイドキュメント保存ストレージ
-    const savedVirtualFiles = [
-      { id: 'doc-welcome', name: 'ようこそ_WindowsXP.txt', type: 'text', icon: '📝', content: 'Windows XP Professional へようこそ！\nこのOSでは Word・Excel・PowerPoint・ペイント・メモ帳・VS Code・Google Chrome がすべて実際に動作します。' }
+    // 仮想マイドキュメント保存ストレージ（localStorage対応）
+    const STORAGE_KEY_DOCS = 'xp_saved_virtual_files_v1';
+    const DEFAULT_DOCS = [
+      { id: 'folder-desktop', name: 'デスクトップ', type: 'folder', icon: '🖥️', parentId: null, isSystem: true },
+      { id: 'doc-welcome', name: 'ようこそ_WindowsXP.txt', type: 'text', icon: '📝', parentId: null, content: 'Windows XP Professional へようこそ！\nこのOSでは Word・Excel・PowerPoint・ペイント・メモ帳・VS Code・Google Chrome がすべて実際に動作します。' }
     ];
+
+    function loadVirtualDocs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DOCS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            if (!parsed.some(f => f.id === 'folder-desktop')) {
+              parsed.unshift({ id: 'folder-desktop', name: 'デスクトップ', type: 'folder', icon: '🖥️', parentId: null, isSystem: true });
+            }
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return DEFAULT_DOCS;
+    }
+
+    function persistVirtualDocs() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DOCS, JSON.stringify(savedVirtualFiles));
+      } catch (e) {
+        console.warn('ローカル保存に失敗しました（容量上限の可能性があります）:', e);
+      }
+      if (typeof renderDesktopDynamicIcons === 'function') {
+        renderDesktopDynamicIcons();
+      }
+    }
+
+    const savedVirtualFiles = loadVirtualDocs();
+
+    // デスクトップ画面上の動的アイコン（デスクトップフォルダ内のファイル・フォルダ）を描画
+    function renderDesktopDynamicIcons() {
+      const container = document.getElementById('xp-desktop-dynamic-icons');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const deskFiles = savedVirtualFiles.filter(f => f.parentId === 'folder-desktop');
+      deskFiles.forEach((f) => {
+        const iconEl = document.createElement('div');
+        iconEl.className = 'xp-icon';
+        const isImage = f.type === 'image' && f.isDataUrl;
+        iconEl.innerHTML = isImage
+          ? `<img src="${f.content}" alt="${f.name}" class="w-8 h-8 object-cover rounded border border-white/70 shadow">`
+          : `<div class="text-3xl drop-shadow">${f.icon}</div>`;
+        const labelEl = document.createElement('div');
+        labelEl.className = 'xp-icon-label';
+        labelEl.textContent = f.name;
+        iconEl.appendChild(labelEl);
+
+        let lastTap = 0;
+        let lastLaunch = 0;
+        const openItem = () => {
+          const now = Date.now();
+          if (now - lastLaunch < 350) return;
+          lastLaunch = now;
+          if (f.type === 'folder') {
+            openMyDocuments(f.id);
+          } else if (f.isDataUrl) {
+            const a = document.createElement('a');
+            a.href = f.content;
+            a.download = f.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+          } else {
+            downloadBlobFile(new Blob([f.content], { type: f.mimeType || 'text/plain;charset=utf-8' }), f.name);
+          }
+        };
+
+        iconEl.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          openItem();
+        });
+        iconEl.addEventListener('touchend', (e) => {
+          const now = Date.now();
+          if (now - lastTap < 400) {
+            e.preventDefault();
+            openItem();
+          }
+          lastTap = now;
+        });
+
+        container.appendChild(iconEl);
+      });
+    }
+    renderDesktopDynamicIcons();
 
     function updateClock() {
       const now = new Date();
@@ -533,8 +760,8 @@
       if (e.target.closest('.xp-window') || e.target.closest('.xp-taskbar')) return;
       e.preventDefault();
       startMenu.style.display = 'none';
-      contextMenu.style.left = Math.min(window.innerWidth - 180, e.clientX) + 'px';
-      contextMenu.style.top = Math.min(window.innerHeight - 150, e.clientY) + 'px';
+      contextMenu.style.left = Math.min(window.innerWidth - 195, e.clientX) + 'px';
+      contextMenu.style.top = Math.min(window.innerHeight - 230, e.clientY) + 'px';
       contextMenu.style.display = 'block';
     });
 
@@ -554,6 +781,59 @@
     document.getElementById('ctx-open-chrome').addEventListener('click', () => openXPChrome());
     document.getElementById('ctx-properties').addEventListener('click', () => openXPSystemProperties());
 
+    // デスクトップ背景（壁紙）のローカル保存・復元
+    const STORAGE_KEY_WALLPAPER = 'xp_desktop_wallpaper_v1';
+    const desktopEl = document.getElementById('xp-desktop');
+    const bgFileInput = document.getElementById('xp-bg-file-input');
+
+    function applyWallpaper(dataUrl) {
+      if (dataUrl) {
+        desktopEl.style.backgroundImage = `url("${dataUrl}")`;
+        desktopEl.style.backgroundSize = 'cover';
+        desktopEl.style.backgroundPosition = 'center';
+        desktopEl.style.backgroundRepeat = 'no-repeat';
+      } else {
+        desktopEl.style.backgroundImage = '';
+        desktopEl.style.backgroundSize = '';
+        desktopEl.style.backgroundPosition = '';
+        desktopEl.style.backgroundRepeat = '';
+      }
+    }
+
+    // 起動時に保存済みの背景画像を復元
+    try {
+      const savedBg = localStorage.getItem(STORAGE_KEY_WALLPAPER);
+      if (savedBg) applyWallpaper(savedBg);
+    } catch (e) {}
+
+    document.getElementById('ctx-change-bg').addEventListener('click', () => {
+      bgFileInput.value = '';
+      bgFileInput.click();
+    });
+
+    document.getElementById('ctx-reset-bg').addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY_WALLPAPER);
+      } catch (e) {}
+      applyWallpaper(null);
+    });
+
+    bgFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        applyWallpaper(dataUrl);
+        try {
+          localStorage.setItem(STORAGE_KEY_WALLPAPER, dataUrl);
+        } catch (err) {
+          console.warn('背景画像のローカル保存に失敗しました（容量上限の可能性があります）:', err);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
     // ダウンロードヘルパー
     function downloadBlobFile(blob, filename) {
       const url = URL.createObjectURL(blob);
@@ -566,31 +846,83 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // 仮想マイドキュメント保存＆通知ヘルパー
+    // 仮想マイドキュメント保存＆通知ヘルパー（localStorage自動保存対応）
     function saveToVirtualDocs(name, type, icon, content, mimeType = 'text/plain;charset=utf-8') {
-      const existingIdx = savedVirtualFiles.findIndex(f => f.name === name);
-      if (existingIdx >= 0) {
-        savedVirtualFiles[existingIdx].content = content;
-      } else {
-        savedVirtualFiles.unshift({
-          id: 'file-' + Date.now(),
+      const finalizeSave = (storedContent, isDataUrl, blobToDownload) => {
+        const existingIdx = savedVirtualFiles.findIndex(f => f.name === name);
+        const fileObj = {
+          id: existingIdx >= 0 ? savedVirtualFiles[existingIdx].id : 'file-' + Date.now(),
           name,
           type,
           icon,
-          content
-        });
-      }
+          content: storedContent,
+          isDataUrl: isDataUrl,
+          mimeType: mimeType
+        };
+
+        if (existingIdx >= 0) {
+          savedVirtualFiles[existingIdx] = fileObj;
+        } else {
+          savedVirtualFiles.unshift(fileObj);
+        }
+        persistVirtualDocs();
+        downloadBlobFile(blobToDownload, name);
+      };
+
       if (content instanceof Blob) {
-        downloadBlobFile(content, name);
+        const reader = new FileReader();
+        reader.onload = () => {
+          finalizeSave(reader.result, true, content);
+        };
+        reader.readAsDataURL(content);
       } else {
-        downloadBlobFile(new Blob([content], { type: mimeType }), name);
+        finalizeSave(content, false, new Blob([content], { type: mimeType }));
       }
     }
 
     // =========================================================================
+    // 1.5 変更保存確認ダイアログ制御（保存・保存しない・キャンセル）
+    // =========================================================================
+    const unsavedDialog = document.getElementById('xp-unsaved-dialog');
+    const unsavedTitleEl = document.getElementById('xp-unsaved-title');
+    const unsavedMsgEl = document.getElementById('xp-unsaved-message');
+    const unsavedSaveBtn = document.getElementById('xp-unsaved-save');
+    const unsavedDiscardBtn = document.getElementById('xp-unsaved-discard');
+    const unsavedCancelBtn = document.getElementById('xp-unsaved-cancel');
+    const unsavedXBtn = document.getElementById('xp-unsaved-x');
+
+    let unsavedCallbacks = null;
+
+    function showUnsavedDialog(appName, docName, onSave, onDiscard) {
+      unsavedTitleEl.textContent = appName;
+      unsavedMsgEl.textContent = `「${docName}」への変更内容を保存しますか？`;
+      unsavedCallbacks = { onSave, onDiscard };
+      unsavedDialog.classList.remove('hidden');
+      unsavedDialog.style.zIndex = ++windowZIndex;
+    }
+
+    function hideUnsavedDialog() {
+      unsavedDialog.classList.add('hidden');
+      unsavedCallbacks = null;
+    }
+
+    unsavedSaveBtn.addEventListener('click', () => {
+      const cb = unsavedCallbacks;
+      hideUnsavedDialog();
+      if (cb && cb.onSave) cb.onSave();
+    });
+    unsavedDiscardBtn.addEventListener('click', () => {
+      const cb = unsavedCallbacks;
+      hideUnsavedDialog();
+      if (cb && cb.onDiscard) cb.onDiscard();
+    });
+    unsavedCancelBtn.addEventListener('click', hideUnsavedDialog);
+    unsavedXBtn.addEventListener('click', hideUnsavedDialog);
+
+    // =========================================================================
     // 2. 共通ウィンドウ管理（ドラッグ移動・最小化・全画面最大化・タスクバー連動）
     // =========================================================================
-    function attachWindowControls(win, iconText, titleText) {
+    function attachWindowControls(win, iconText, titleText, closeOptions = null) {
       win.style.zIndex = ++windowZIndex;
 
       // タスクバーボタン作成
@@ -653,12 +985,32 @@
         });
       }
 
-      // 閉じる
+      // 閉じる（未保存変更チェック対応）
+      const forceClose = () => {
+        win.remove();
+        taskBtn.remove();
+      };
+
       if (closeBtn) {
         closeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          win.remove();
-          taskBtn.remove();
+          if (closeOptions && typeof closeOptions.isDirty === 'function' && closeOptions.isDirty()) {
+            const docName = typeof closeOptions.getDocName === 'function' ? closeOptions.getDocName() : titleText;
+            showUnsavedDialog(
+              titleText,
+              docName,
+              () => {
+                if (typeof closeOptions.onSave === 'function') {
+                  closeOptions.onSave(forceClose);
+                } else {
+                  forceClose();
+                }
+              },
+              forceClose
+            );
+          } else {
+            forceClose();
+          }
         });
       }
 
@@ -769,46 +1121,201 @@
     }
 
     function openRecycleBin() {
-      openXPExplorer('ごみ箱', '🗑️', `
-        <div class="text-gray-600 mb-2">削除されたシステム危険ファイルが格納されています：</div>
-        <div class="space-y-1.5">
-          <div class="bin-redzone-restore p-2 border rounded hover:bg-blue-50 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-2">
-              <span class="text-lg">☣️</span>
-              <span class="font-bold text-red-700">redzone.exe</span>
-            </div>
-            <span class="text-[10px] text-blue-600 underline">復元して実行</span>
-          </div>
-          <div class="curse-exe-trigger p-2 border rounded hover:bg-purple-50 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-2">
-              <span class="text-lg">👁️</span>
-              <span class="font-bold text-purple-800">無限増殖.exe</span>
-            </div>
-            <span class="text-[10px] text-purple-600 underline">実行する</span>
-          </div>
-        </div>
-      `);
-    }
-
-    function openMyDocuments() {
-      const renderList = () => {
-        if (savedVirtualFiles.length === 0) {
-          return '<div class="text-gray-500">保存されたファイルはまだありません。</div>';
+      const renderBin = () => {
+        if (recycleBinFiles.length === 0) {
+          return '<div class="text-gray-500 p-3 text-center">ごみ箱は空です。</div>';
         }
-        return savedVirtualFiles.map((f, idx) => `
-          <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between">
+        return recycleBinFiles.map((f, idx) => `
+          <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 truncate">
               <span class="text-lg">${f.icon}</span>
               <span class="font-bold truncate">${f.name}</span>
             </div>
-            <button data-dl-idx="${idx}" class="xp-btn text-[11px] flex-shrink-0">💾 再ダウンロード</button>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button data-restore-idx="${idx}" class="xp-btn text-[11px] font-bold text-blue-800">↩ 復元</button>
+              <button data-delete-idx="${idx}" class="xp-btn text-[11px] font-bold text-red-700">✕ 削除</button>
+            </div>
           </div>
         `).join('');
       };
 
       const win = document.createElement('div');
       win.className = 'xp-window';
-      win.style.width = '460px';
+      win.style.width = '480px';
+      win.style.height = '340px';
+      win.style.maxHeight = 'calc(100vh - 50px)';
+      win.style.maxWidth = '95vw';
+      win.style.left = (90 + Math.random() * 60) + 'px';
+      win.style.top = (70 + Math.random() * 50) + 'px';
+
+      win.innerHTML = `
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>🗑️</span><span>ごみ箱</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 px-3 py-1.5 flex items-center justify-between text-xs">
+          <span class="text-gray-700">マイドキュメントから移動されたファイル</span>
+          <button class="bin-empty-btn xp-btn font-bold text-red-700">🗑️ ごみ箱を空にする</button>
+        </div>
+        <div class="bin-list xp-scrollbar bg-white p-3 space-y-2 overflow-y-scroll flex-1 min-h-0 text-xs">
+          ${renderBin()}
+        </div>
+      `;
+
+      attachWindowControls(win, '🗑️', 'ごみ箱');
+
+      const listEl = win.querySelector('.bin-list');
+      win.querySelector('.bin-empty-btn').addEventListener('click', () => {
+        recycleBinFiles.length = 0;
+        persistRecycleBin();
+        listEl.innerHTML = renderBin();
+      });
+
+      listEl.addEventListener('click', (e) => {
+        const restoreBtn = e.target.closest('[data-restore-idx]');
+        if (restoreBtn) {
+          const idx = parseInt(restoreBtn.dataset.restoreIdx, 10);
+          const [restored] = recycleBinFiles.splice(idx, 1);
+          if (restored) {
+            savedVirtualFiles.unshift(restored);
+            persistRecycleBin();
+            persistVirtualDocs();
+            listEl.innerHTML = renderBin();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-idx]');
+        if (delBtn) {
+          const idx = parseInt(delBtn.dataset.deleteIdx, 10);
+          recycleBinFiles.splice(idx, 1);
+          persistRecycleBin();
+          listEl.innerHTML = renderBin();
+        }
+      });
+
+      explorersContainer.appendChild(win);
+    }
+
+    function openMyDocuments(initialFolderId = null) {
+      let currentFolderId = initialFolderId;
+
+      const getDesktopItems = () => [
+        { name: 'マイ コンピュータ', icon: '💻', action: openMyComputer },
+        { name: 'ごみ箱', icon: '🗑️', action: openRecycleBin },
+        { name: 'Microsoft Word', icon: '📘', action: openXPWord },
+        { name: 'Microsoft Excel', icon: '📗', action: openXPExcel },
+        { name: 'PowerPoint', icon: '📙', action: openXPPowerPoint },
+        { name: 'ペイント', icon: '🎨', action: openXPPaint },
+        { name: '電卓', icon: '🔢', action: openXPCalculator },
+        { name: 'メモ帳', icon: '📝', action: openXPNotepad },
+        { name: 'redzone.exe', icon: '☣️', action: openRedzoneDialog },
+        { name: '無限増殖.exe', icon: '👁️', action: launchCurseExe },
+        { name: 'VS Code', icon: '💠', action: openXPVSCode },
+        { name: 'Google Chrome', icon: '🌐', action: openXPChrome }
+      ];
+
+      const getBreadcrumb = () => {
+        const chain = [];
+        let fid = currentFolderId;
+        while (fid) {
+          const f = savedVirtualFiles.find(item => item.id === fid);
+          if (!f) break;
+          chain.unshift(f);
+          fid = f.parentId || null;
+        }
+        return chain;
+      };
+
+      const renderList = () => {
+        // デスクトップフォルダ内
+        if (currentFolderId === 'folder-desktop') {
+          const deskFiles = savedVirtualFiles.filter(f => f.parentId === 'folder-desktop');
+          const deskIconsHtml = getDesktopItems().map((item, idx) => `
+            <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 truncate">
+                <span class="text-lg">${item.icon}</span>
+                <span class="font-bold truncate">${item.name}</span>
+                <span class="text-[10px] text-gray-400">(デスクトップアイコン)</span>
+              </div>
+              <button data-desk-launch="${idx}" class="xp-btn text-[11px] font-bold text-blue-800 flex-shrink-0">開く</button>
+            </div>
+          `).join('');
+
+          const deskUserFilesHtml = deskFiles.map((f) => {
+            const realIdx = savedVirtualFiles.findIndex(x => x.id === f.id);
+            const isImage = f.type === 'image' && f.isDataUrl;
+            const isFolder = f.type === 'folder';
+            return `
+              <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 truncate ${isFolder ? 'cursor-pointer' : ''}" ${isFolder ? `data-open-folder="${f.id}"` : ''}>
+                  ${isImage
+                    ? `<img src="${f.content}" alt="${f.name}" class="w-8 h-8 object-cover rounded border border-gray-300 flex-shrink-0">`
+                    : `<span class="text-lg">${f.icon}</span>`
+                  }
+                  <span class="font-bold truncate">${f.name}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  ${isFolder ? `<button data-open-folder="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">開く</button>` : ''}
+                  ${isImage ? `<button data-bg-idx="${realIdx}" class="xp-btn text-[11px] font-bold text-blue-800">🖼️ 背景に設定</button>` : ''}
+                  ${!isFolder ? `<button data-dl-idx="${realIdx}" class="xp-btn text-[11px]">💾 再ダウンロード</button>` : ''}
+                  ${!f.isSystem ? `<button data-trash-idx="${realIdx}" class="xp-btn text-[11px] text-red-700 font-bold" title="ごみ箱に移動">🗑️ ごみ箱</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return deskIconsHtml + (deskUserFilesHtml ? `<div class="border-t pt-2 mt-2 text-[11px] text-gray-500 font-bold">デスクトップ内の保存ファイル・フォルダ</div>` + deskUserFilesHtml : '');
+        }
+
+        // 通常フォルダ・ルート
+        const items = savedVirtualFiles.filter(f => (f.parentId || null) === currentFolderId);
+        if (items.length === 0) {
+          return '<div class="text-gray-500 p-3 text-center">このフォルダは空です。</div>';
+        }
+        return items.map((f) => {
+          const idx = savedVirtualFiles.findIndex(x => x.id === f.id);
+          const isImage = f.type === 'image' && f.isDataUrl;
+          const isFolder = f.type === 'folder';
+          return `
+          <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 truncate ${isFolder ? 'cursor-pointer' : ''}" ${isFolder ? `data-open-folder="${f.id}"` : ''}>
+              ${isImage
+                ? `<img src="${f.content}" alt="${f.name}" class="w-8 h-8 object-cover rounded border border-gray-300 flex-shrink-0">`
+                : `<span class="text-lg">${f.icon}</span>`
+              }
+              <span class="font-bold truncate">${f.name}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              ${isFolder ? `<button data-open-folder="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">開く</button>` : ''}
+              ${isImage ? `<button data-bg-idx="${idx}" class="xp-btn text-[11px] font-bold text-blue-800">🖼️ 背景に設定</button>` : ''}
+              ${!isFolder ? `<button data-dl-idx="${idx}" class="xp-btn text-[11px]">💾 再ダウンロード</button>` : ''}
+              ${!f.isSystem ? `<button data-trash-idx="${idx}" class="xp-btn text-[11px] text-red-700 font-bold" title="ごみ箱に移動">🗑️ ごみ箱</button>` : ''}
+            </div>
+          </div>
+        `;
+        }).join('');
+      };
+
+      const renderBreadcrumb = () => {
+        const chain = getBreadcrumb();
+        return `
+          <button data-nav-folder="" class="hover:underline font-bold text-blue-900 cursor-pointer">📂 マイ ドキュメント</button>
+          ${chain.map(f => `
+            <span class="text-gray-400">›</span>
+            <button data-nav-folder="${f.id}" class="hover:underline font-bold text-blue-900 cursor-pointer">${f.icon} ${f.name}</button>
+          `).join('')}
+        `;
+      };
+
+      const win = document.createElement('div');
+      win.className = 'xp-window';
+      win.style.width = '540px';
+      win.style.height = '380px';
+      win.style.maxHeight = 'calc(100vh - 50px)';
       win.style.maxWidth = '95vw';
       win.style.left = '110px';
       win.style.top = '85px';
@@ -821,23 +1328,162 @@
             <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
           </div>
         </div>
-        <div class="bg-blue-50 border-b border-blue-200 px-3 py-1.5 text-[11px] text-blue-800">
-          Word・Excel・PowerPoint・ペイント・メモ帳・VS Code で保存したファイル一覧です。
+        <div class="bg-[#ECE9D8] border-b border-gray-400 px-3 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2">
+          <div class="mydocs-breadcrumb flex items-center gap-1 flex-wrap">${renderBreadcrumb()}</div>
+          <div class="flex items-center gap-1.5">
+            <button class="mydocs-new-folder-btn xp-btn font-bold">📁 新規フォルダ</button>
+            <label class="xp-btn font-bold text-blue-900 cursor-pointer inline-flex items-center gap-1">
+              <span>＋ ファイル読み込み</span>
+              <input type="file" class="mydocs-import-input hidden" accept="image/*,.txt,.html,.csv,.md,.json" multiple>
+            </label>
+          </div>
         </div>
-        <div class="mydocs-list bg-white p-3 space-y-2 overflow-y-auto flex-1 min-h-[200px] text-xs">
+        <div class="mydocs-folder-bar hidden bg-yellow-50 border-b border-yellow-300 px-3 py-1.5 flex items-center gap-2 text-xs">
+          <span>フォルダ名:</span>
+          <input type="text" class="mydocs-folder-name border border-gray-400 bg-white px-2 py-0.5 text-xs flex-1" placeholder="新しいフォルダ">
+          <button class="mydocs-folder-create xp-btn font-bold text-blue-800">作成</button>
+          <button class="mydocs-folder-cancel xp-btn">キャンセル</button>
+        </div>
+        <div class="mydocs-list xp-scrollbar bg-white p-3 space-y-2 overflow-y-scroll flex-1 min-h-0 text-xs">
           ${renderList()}
         </div>
       `;
       attachWindowControls(win, '📂', 'マイ ドキュメント');
-      win.querySelector('.mydocs-list').addEventListener('click', (e) => {
+
+      const importInput = win.querySelector('.mydocs-import-input');
+      const listEl = win.querySelector('.mydocs-list');
+      const breadcrumbEl = win.querySelector('.mydocs-breadcrumb');
+      const folderBar = win.querySelector('.mydocs-folder-bar');
+      const folderNameInp = win.querySelector('.mydocs-folder-name');
+
+      const refreshView = () => {
+        breadcrumbEl.innerHTML = renderBreadcrumb();
+        listEl.innerHTML = renderList();
+      };
+
+      // パンくず移動
+      breadcrumbEl.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('[data-nav-folder]');
+        if (!navBtn) return;
+        currentFolderId = navBtn.dataset.navFolder || null;
+        refreshView();
+      });
+
+      // 新規フォルダ作成UI
+      win.querySelector('.mydocs-new-folder-btn').addEventListener('click', () => {
+        folderBar.classList.remove('hidden');
+        folderNameInp.value = '新しいフォルダ';
+        folderNameInp.focus();
+        folderNameInp.select();
+      });
+      win.querySelector('.mydocs-folder-cancel').addEventListener('click', () => {
+        folderBar.classList.add('hidden');
+      });
+      win.querySelector('.mydocs-folder-create').addEventListener('click', () => {
+        const name = folderNameInp.value.trim() || '新しいフォルダ';
+        savedVirtualFiles.unshift({
+          id: 'folder-' + Date.now() + Math.random().toString(36).slice(2, 6),
+          name,
+          type: 'folder',
+          icon: '📁',
+          parentId: currentFolderId,
+          isSystem: false
+        });
+        persistVirtualDocs();
+        folderBar.classList.add('hidden');
+        refreshView();
+      });
+
+      // 本物のファイル（画像・txt等）を読み込んで現在のフォルダに保存
+      if (importInput) {
+        importInput.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          files.forEach((file) => {
+            const isImage = file.type.startsWith('image/');
+            const reader = new FileReader();
+            reader.onload = () => {
+              const existingIdx = savedVirtualFiles.findIndex(f => f.name === file.name && (f.parentId || null) === currentFolderId);
+              const fileObj = {
+                id: existingIdx >= 0 ? savedVirtualFiles[existingIdx].id : 'file-' + Date.now() + Math.random().toString(36).slice(2, 6),
+                name: file.name,
+                type: isImage ? 'image' : 'text',
+                icon: isImage ? '🖼️' : '📝',
+                parentId: currentFolderId,
+                content: reader.result,
+                isDataUrl: isImage,
+                mimeType: file.type || (isImage ? 'image/png' : 'text/plain;charset=utf-8')
+              };
+              if (existingIdx >= 0) {
+                savedVirtualFiles[existingIdx] = fileObj;
+              } else {
+                savedVirtualFiles.unshift(fileObj);
+              }
+              persistVirtualDocs();
+              refreshView();
+            };
+            if (isImage) {
+              reader.readAsDataURL(file);
+            } else {
+              reader.readAsText(file, 'utf-8');
+            }
+          });
+          importInput.value = '';
+        });
+      }
+
+      listEl.addEventListener('click', (e) => {
+        const deskBtn = e.target.closest('[data-desk-launch]');
+        if (deskBtn) {
+          const item = getDesktopItems()[parseInt(deskBtn.dataset.deskLaunch, 10)];
+          if (item && item.action) item.action();
+          return;
+        }
+        const folderBtn = e.target.closest('[data-open-folder]');
+        if (folderBtn) {
+          currentFolderId = folderBtn.dataset.openFolder;
+          refreshView();
+          return;
+        }
+        const bgBtn = e.target.closest('[data-bg-idx]');
+        if (bgBtn) {
+          const file = savedVirtualFiles[parseInt(bgBtn.dataset.bgIdx, 10)];
+          if (file && file.isDataUrl) {
+            applyWallpaper(file.content);
+            try {
+              localStorage.setItem(STORAGE_KEY_WALLPAPER, file.content);
+            } catch (err) {
+              console.warn('背景画像のローカル保存に失敗しました（容量上限の可能性があります）:', err);
+            }
+          }
+          return;
+        }
+        const trashBtn = e.target.closest('[data-trash-idx]');
+        if (trashBtn) {
+          const idx = parseInt(trashBtn.dataset.trashIdx, 10);
+          const [removed] = savedVirtualFiles.splice(idx, 1);
+          if (removed) {
+            recycleBinFiles.unshift(removed);
+            persistVirtualDocs();
+            persistRecycleBin();
+            refreshView();
+          }
+          return;
+        }
         const btn = e.target.closest('[data-dl-idx]');
         if (!btn) return;
         const file = savedVirtualFiles[parseInt(btn.dataset.dlIdx, 10)];
         if (!file) return;
-        if (file.content instanceof Blob) {
+        if (file.isDataUrl) {
+          const a = document.createElement('a');
+          a.href = file.content;
+          a.download = file.name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        } else if (file.content instanceof Blob) {
           downloadBlobFile(file.content, file.name);
         } else {
-          downloadBlobFile(new Blob([file.content], { type: 'text/plain;charset=utf-8' }), file.name);
+          downloadBlobFile(new Blob([file.content], { type: file.mimeType || 'text/plain;charset=utf-8' }), file.name);
         }
       });
       explorersContainer.appendChild(win);
@@ -878,6 +1524,8 @@
       win.style.left = (90 + Math.random() * 50) + 'px';
       win.style.top = (50 + Math.random() * 40) + 'px';
 
+      let isDirty = false;
+
       win.innerHTML = `
         <div class="xp-titlebar">
           <div class="flex items-center gap-1.5"><span>📘</span><span>文書1 - Microsoft Word</span></div>
@@ -904,19 +1552,34 @@
           </div>
         </div>
       `;
-      attachWindowControls(win, '📘', 'Microsoft Word');
+
+      const fnameInput = win.querySelector('.word-filename');
+      const editorEl = win.querySelector('.word-editor');
+
+      const saveWord = () => {
+        const fname = fnameInput.value.trim() || 'document.html';
+        const htmlContent = `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><body style="font-family:sans-serif;padding:24px;">${editorEl.innerHTML}</body></html>`;
+        saveToVirtualDocs(fname, 'word', '📘', htmlContent, 'text/html;charset=utf-8');
+        isDirty = false;
+      };
+
+      attachWindowControls(win, '📘', 'Microsoft Word', {
+        isDirty: () => isDirty,
+        getDocName: () => fnameInput.value.trim() || '無題の文書.html',
+        onSave: (close) => { saveWord(); close(); }
+      });
+
+      editorEl.addEventListener('input', () => { isDirty = true; });
+      fnameInput.addEventListener('input', () => { isDirty = true; });
 
       win.querySelectorAll('[data-cmd]').forEach(btn => {
         btn.addEventListener('click', () => {
           document.execCommand(btn.dataset.cmd, false, null);
+          isDirty = true;
         });
       });
 
-      win.querySelector('.word-save-btn').addEventListener('click', () => {
-        const fname = win.querySelector('.word-filename').value.trim() || 'document.html';
-        const htmlContent = `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><body style="font-family:sans-serif;padding:24px;">${win.querySelector('.word-editor').innerHTML}</body></html>`;
-        saveToVirtualDocs(fname, 'word', '📘', htmlContent, 'text/html;charset=utf-8');
-      });
+      win.querySelector('.word-save-btn').addEventListener('click', saveWord);
 
       explorersContainer.appendChild(win);
     }
@@ -929,6 +1592,8 @@
       win.style.maxWidth = '95vw';
       win.style.left = (110 + Math.random() * 50) + 'px';
       win.style.top = (65 + Math.random() * 40) + 'px';
+
+      let isDirty = false;
 
       const rows = 10, cols = 5;
       const colNames = ['A', 'B', 'C', 'D', 'E'];
@@ -963,7 +1628,25 @@
         </div>
         <div class="flex-1 overflow-auto p-1 bg-gray-300">${tableHTML}</div>
       `;
-      attachWindowControls(win, '📗', 'Microsoft Excel');
+
+      const saveExcel = () => {
+        let csv = '';
+        for (let r = 1; r <= rows; r++) {
+          const rowVals = colNames.map(c => {
+            const el = win.querySelector(`[data-cell="${c}${r}"]`);
+            return `"${(el ? el.value : '').replace(/"/g, '""')}"`;
+          });
+          csv += rowVals.join(',') + '\n';
+        }
+        saveToVirtualDocs('spreadsheet.csv', 'csv', '📗', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+        isDirty = false;
+      };
+
+      attachWindowControls(win, '📗', 'Microsoft Excel', {
+        isDirty: () => isDirty,
+        getDocName: () => 'spreadsheet.csv',
+        onSave: (close) => { saveExcel(); close(); }
+      });
 
       const rawValues = {};
       const cells = win.querySelectorAll('.excel-cell');
@@ -1001,6 +1684,7 @@
       };
 
       cells.forEach(cell => {
+        cell.addEventListener('input', () => { isDirty = true; });
         cell.addEventListener('focus', () => {
           if (rawValues[cell.dataset.cell] !== undefined) {
             cell.value = rawValues[cell.dataset.cell];
@@ -1013,17 +1697,7 @@
       });
 
       win.querySelector('.excel-calc-btn').addEventListener('click', evaluateAll);
-      win.querySelector('.excel-csv-btn').addEventListener('click', () => {
-        let csv = '';
-        for (let r = 1; r <= rows; r++) {
-          const rowVals = colNames.map(c => {
-            const el = win.querySelector(`[data-cell="${c}${r}"]`);
-            return `"${(el ? el.value : '').replace(/"/g, '""')}"`;
-          });
-          csv += rowVals.join(',') + '\n';
-        }
-        saveToVirtualDocs('spreadsheet.csv', 'csv', '📗', '\uFEFF' + csv, 'text/csv;charset=utf-8');
-      });
+      win.querySelector('.excel-csv-btn').addEventListener('click', saveExcel);
 
       explorersContainer.appendChild(win);
     }
@@ -1037,6 +1711,7 @@
       win.style.left = (100 + Math.random() * 50) + 'px';
       win.style.top = (60 + Math.random() * 40) + 'px';
 
+      let isDirty = false;
       const slides = [
         { title: 'プレゼンテーションタイトル', body: 'ここに発表のサブタイトルや要点を入力します', bg: '#1e3a8a', fg: '#ffffff' }
       ];
@@ -1071,7 +1746,18 @@
           </div>
         </div>
       `;
-      attachWindowControls(win, '📙', 'PowerPoint');
+
+      const savePpt = () => {
+        const deckHtml = `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><title>Slide Deck</title><body style="margin:0;font-family:sans-serif;overflow:hidden;"><div id="s" style="width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;box-sizing:border-box;cursor:pointer;"></div><script>const slides=${JSON.stringify(slides)};let i=0;const r=()=>{const c=slides[i],d=document.getElementById('s');d.style.background=c.bg;d.style.color=c.fg;d.innerHTML='<h1 style="font-size:3rem;">'+c.title+'</h1><p style="font-size:1.5rem;white-space:pre-wrap;">'+c.body+'</p><small style="position:fixed;bottom:16px;">'+(i+1)+'/'+slides.length+' (クリックで次へ)</small>';};document.body.onclick=()=>{i=(i+1)%slides.length;r();};r();<\/script></body></html>`;
+        saveToVirtualDocs('presentation.html', 'ppt', '📙', deckHtml, 'text/html;charset=utf-8');
+        isDirty = false;
+      };
+
+      attachWindowControls(win, '📙', 'PowerPoint', {
+        isDirty: () => isDirty,
+        getDocName: () => 'presentation.html',
+        onSave: (close) => { savePpt(); close(); }
+      });
 
       const thumbsEl = win.querySelector('.ppt-thumbs');
       const canvasEl = win.querySelector('.ppt-canvas');
@@ -1094,12 +1780,13 @@
         `).join('');
       };
 
-      titleInp.addEventListener('input', () => { slides[currentIdx].title = titleInp.value; render(); });
-      bodyInp.addEventListener('input', () => { slides[currentIdx].body = bodyInp.value; });
+      titleInp.addEventListener('input', () => { slides[currentIdx].title = titleInp.value; isDirty = true; render(); });
+      bodyInp.addEventListener('input', () => { slides[currentIdx].body = bodyInp.value; isDirty = true; });
       themeSel.addEventListener('change', () => {
         const [bg, fg] = themeSel.value.split('|');
         slides[currentIdx].bg = bg;
         slides[currentIdx].fg = fg;
+        isDirty = true;
         render();
       });
       thumbsEl.addEventListener('click', (e) => {
@@ -1109,12 +1796,10 @@
       win.querySelector('.ppt-add-btn').addEventListener('click', () => {
         slides.push({ title: `スライド ${slides.length + 1}`, body: '内容を入力してください', bg: '#1e3a8a', fg: '#ffffff' });
         currentIdx = slides.length - 1;
+        isDirty = true;
         render();
       });
-      win.querySelector('.ppt-save-btn').addEventListener('click', () => {
-        const deckHtml = `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><title>Slide Deck</title><body style="margin:0;font-family:sans-serif;overflow:hidden;"><div id="s" style="width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;box-sizing:border-box;cursor:pointer;"></div><script>const slides=${JSON.stringify(slides)};let i=0;const r=()=>{const c=slides[i],d=document.getElementById('s');d.style.background=c.bg;d.style.color=c.fg;d.innerHTML='<h1 style="font-size:3rem;">'+c.title+'</h1><p style="font-size:1.5rem;white-space:pre-wrap;">'+c.body+'</p><small style="position:fixed;bottom:16px;">'+(i+1)+'/'+slides.length+' (クリックで次へ)</small>';};document.body.onclick=()=>{i=(i+1)%slides.length;r();};r();<\/script></body></html>`;
-        saveToVirtualDocs('presentation.html', 'ppt', '📙', deckHtml, 'text/html;charset=utf-8');
-      });
+      win.querySelector('.ppt-save-btn').addEventListener('click', savePpt);
 
       render();
       explorersContainer.appendChild(win);
@@ -1128,6 +1813,8 @@
       win.style.maxWidth = '95vw';
       win.style.left = (120 + Math.random() * 40) + 'px';
       win.style.top = (60 + Math.random() * 40) + 'px';
+
+      let isDirty = false;
 
       win.innerHTML = `
         <div class="xp-titlebar">
@@ -1149,7 +1836,6 @@
           <canvas class="paint-canvas bg-white shadow cursor-crosshair"></canvas>
         </div>
       `;
-      attachWindowControls(win, '🎨', 'ペイント');
 
       const canvas = win.querySelector('.paint-canvas');
       const ctx = canvas.getContext('2d');
@@ -1157,6 +1843,20 @@
       canvas.height = 310;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const savePaint = (callback) => {
+        canvas.toBlob((blob) => {
+          if (blob) saveToVirtualDocs('drawing.png', 'image', '🎨', blob);
+          isDirty = false;
+          if (callback) callback();
+        }, 'image/png');
+      };
+
+      attachWindowControls(win, '🎨', 'ペイント', {
+        isDirty: () => isDirty,
+        getDocName: () => 'drawing.png',
+        onSave: (close) => savePaint(close)
+      });
 
       let drawing = false;
       const getPos = (e) => {
@@ -1171,6 +1871,7 @@
 
       const startDraw = (e) => {
         drawing = true;
+        isDirty = true;
         const p = getPos(e);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
@@ -1196,12 +1897,9 @@
       win.querySelector('.paint-clear-btn').addEventListener('click', () => {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        isDirty = true;
       });
-      win.querySelector('.paint-save-btn').addEventListener('click', () => {
-        canvas.toBlob((blob) => {
-          if (blob) saveToVirtualDocs('drawing.png', 'image', '🎨', blob);
-        }, 'image/png');
-      });
+      win.querySelector('.paint-save-btn').addEventListener('click', () => savePaint());
 
       explorersContainer.appendChild(win);
     }
@@ -1278,6 +1976,8 @@
       win.style.left = (130 + Math.random() * 50) + 'px';
       win.style.top = (75 + Math.random() * 40) + 'px';
 
+      let isDirty = false;
+
       win.innerHTML = `
         <div class="xp-titlebar">
           <div class="flex items-center gap-1.5"><span>📝</span><span>無題 - メモ帳</span></div>
@@ -1295,16 +1995,30 @@
         </div>
         <textarea class="np-area flex-1 w-full p-2.5 bg-white text-black font-mono text-xs outline-none resize-none" placeholder="ここにメモを入力..."></textarea>
       `;
-      attachWindowControls(win, '📝', 'メモ帳');
 
       const area = win.querySelector('.np-area');
+      const fnameInput = win.querySelector('.np-fname');
+
+      const saveNotepad = () => {
+        const fname = fnameInput.value.trim() || 'memo.txt';
+        saveToVirtualDocs(fname, 'text', '📝', area.value);
+        isDirty = false;
+      };
+
+      attachWindowControls(win, '📝', 'メモ帳', {
+        isDirty: () => isDirty,
+        getDocName: () => fnameInput.value.trim() || 'memo.txt',
+        onSave: (close) => { saveNotepad(); close(); }
+      });
+
+      area.addEventListener('input', () => { isDirty = true; });
+      fnameInput.addEventListener('input', () => { isDirty = true; });
+
       win.querySelector('.np-time-btn').addEventListener('click', () => {
         area.value += new Date().toLocaleString('ja-JP') + '\n';
+        isDirty = true;
       });
-      win.querySelector('.np-save-btn').addEventListener('click', () => {
-        const fname = win.querySelector('.np-fname').value.trim() || 'memo.txt';
-        saveToVirtualDocs(fname, 'text', '📝', area.value);
-      });
+      win.querySelector('.np-save-btn').addEventListener('click', saveNotepad);
 
       explorersContainer.appendChild(win);
     }
@@ -1320,6 +2034,8 @@
       win.style.maxWidth = '96vw';
       win.style.left = '60px';
       win.style.top = '36px';
+
+      let isDirty = false;
 
       const initialHtml = `<!DOCTYPE html>
 <html lang="ja">
@@ -1391,13 +2107,24 @@
         </div>
       `;
 
-      attachWindowControls(win, '💠', 'Visual Studio Code');
-
       const editor = win.querySelector('.vscode-editor');
       const linesEl = win.querySelector('.vscode-lines');
       const preview = win.querySelector('.vscode-preview');
       const acBox = win.querySelector('.vscode-ac');
+      const fnameInput = win.querySelector('.vscode-fname');
       editor.value = initialHtml;
+
+      const saveVSCode = () => {
+        const fname = fnameInput.value.trim() || 'index.html';
+        saveToVirtualDocs(fname, 'html', '💠', editor.value, 'text/html;charset=utf-8');
+        isDirty = false;
+      };
+
+      attachWindowControls(win, '💠', 'Visual Studio Code', {
+        isDirty: () => isDirty,
+        getDocName: () => fnameInput.value.trim() || 'index.html',
+        onSave: (close) => { saveVSCode(); close(); }
+      });
 
       let acMatches = [];
       let acSelectedIdx = 0;
@@ -1432,6 +2159,7 @@
         editor.value = newBefore + after;
         editor.selectionStart = editor.selectionEnd = newBefore.length;
         acMatches = [];
+        isDirty = true;
         renderAC();
         syncEditorAndPreview();
       };
@@ -1441,6 +2169,7 @@
       });
 
       editor.addEventListener('input', () => {
+        isDirty = true;
         syncEditorAndPreview();
         const pos = editor.selectionStart;
         const before = editor.value.slice(0, pos);
@@ -1455,6 +2184,8 @@
           renderAC();
         }
       });
+
+      fnameInput.addEventListener('input', () => { isDirty = true; });
 
       editor.addEventListener('keydown', (e) => {
         if (!acBox.classList.contains('hidden') && acMatches.length > 0) {
@@ -1487,6 +2218,7 @@
           const end = editor.selectionEnd;
           editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
           editor.selectionStart = editor.selectionEnd = start + 2;
+          isDirty = true;
           syncEditorAndPreview();
         }
       });
@@ -1501,6 +2233,7 @@
 
       win.querySelector('.vscode-tpl-btn').addEventListener('click', () => {
         editor.value = initialHtml;
+        isDirty = true;
         syncEditorAndPreview();
       });
 
@@ -1508,47 +2241,60 @@
         win.querySelector('.win-max-btn').click();
       });
 
-      win.querySelector('.vscode-save-btn').addEventListener('click', () => {
-        const fname = win.querySelector('.vscode-fname').value.trim() || 'index.html';
-        saveToVirtualDocs(fname, 'html', '💠', editor.value, 'text/html;charset=utf-8');
-      });
+      win.querySelector('.vscode-save-btn').addEventListener('click', saveVSCode);
 
       syncEditorAndPreview();
       explorersContainer.appendChild(win);
     }
 
     // =========================================================================
-    // 6. Google Chrome（AIによる概要 + Google検索グラウンディング + OS内Web閲覧 + ブックマーク）
+    // 6. Google Chrome（AIによる概要 + Google検索グラウンディング + OS内Web閲覧 + ブックマーク永続化）
     // =========================================================================
-    const chromeBookmarks = [
+    const STORAGE_KEY_BOOKMARKS = 'xp_chrome_bookmarks_v1';
+    const DEFAULT_BOOKMARKS = [
       { title: '✨ Windows XP', query: 'Windows XP' },
       { title: '💻 JavaScript 記事', query: 'JavaScript' },
       { title: '🌐 Wikipedia', query: 'https://ja.wikipedia.org/wiki/メインページ' }
     ];
+
+    function loadChromeBookmarks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_BOOKMARKS;
+    }
+
+    function persistChromeBookmarks() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(chromeBookmarks));
+      } catch (e) {}
+    }
+
+    const chromeBookmarks = loadChromeBookmarks();
 
     // GitHub Pages 等でもAPIキーなしで動くマルチソース無料検索（DuckDuckGo + Qiita + Wikipedia）
     async function fetchFreeWebSearch(userQuery) {
       const sources = [];
       let summary = '';
 
-      // 1. DuckDuckGo Instant Answer API（辞書・Web概要・関連トピック）
       const ddgPromise = fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(userQuery)}&format=json&no_html=1&skip_disambig=1`)
         .then(r => r.ok ? r.json() : null)
         .catch(() => null);
 
-      // 2. Qiita 技術・解説記事検索 API（CORS対応・APIキー不要）
       const qiitaPromise = fetch(`https://qiita.com/api/v2/items?query=${encodeURIComponent(userQuery)}&per_page=4`)
         .then(r => r.ok ? r.json() : [])
         .catch(() => []);
 
-      // 3. Wikipedia API（百科事典検索）
       const wikiPromise = fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(userQuery)}&utf8=&format=json&origin=*`)
         .then(r => r.ok ? r.json() : null)
         .catch(() => null);
 
       const [ddgData, qiitaItems, wikiData] = await Promise.all([ddgPromise, qiitaPromise, wikiPromise]);
 
-      // DuckDuckGo からの関連リンク追加
       if (ddgData) {
         if (ddgData.AbstractText) summary = ddgData.AbstractText;
         if (ddgData.AbstractURL && ddgData.Heading) {
@@ -1571,7 +2317,6 @@
         });
       }
 
-      // Qiita 記事の追加（実際の技術記事・解説ブログ枠）
       if (Array.isArray(qiitaItems)) {
         qiitaItems.slice(0, 3).forEach(item => {
           sources.push({
@@ -1584,7 +2329,6 @@
         });
       }
 
-      // Wikipedia 検索結果の追加（最大2件に絞ってバランス調整）
       const wikiResults = wikiData?.query?.search || [];
       wikiResults.slice(0, 2).forEach(item => {
         sources.push({
@@ -1595,7 +2339,6 @@
         });
       });
 
-      // 要約テキストの組み立て
       if (!summary && wikiResults.length > 0) {
         try {
           const sumRes = await fetch(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiResults[0].title)}`);
@@ -1616,7 +2359,6 @@
       return { text: summary, sources };
     }
 
-    // APIキーなしでOS内リーダーモードのページ本文を取得するヘルパー
     async function fetchFreePageContent(title, url, sourceObj = null) {
       if (sourceObj && sourceObj.fullBody) {
         return sourceObj.fullBody;
@@ -1636,9 +2378,7 @@
         : `「${title}」の本文をリーダーモードで取得できませんでした。\n右上の「🖼️ 生フレーム埋め込み表示」に切り替えるか、API設定からGemini APIキーを入力してください。`;
     }
 
-    // 動画タブ用：APIキー不要でYouTube動画を検索するヘルパー（公開API＋実在動画＋URL直接再生対応）
     async function fetchFreeVideoSearch(userQuery) {
-      // 1. 直接 YouTube URL や 動画ID が入力された場合は最優先で返す
       const directMatch = userQuery.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
       if (directMatch) {
         const vid = directMatch[1];
@@ -1651,7 +2391,6 @@
         }];
       }
 
-      // 2. 複数の公開検索エンドポイントを順に試行
       const endpoints = [
         `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(userQuery)}&filter=videos`,
         `https://api.piped.private.coffee/search?q=${encodeURIComponent(userQuery)}&filter=videos`,
@@ -1687,7 +2426,6 @@
         } catch (e) {}
       }
 
-      // 3. 公開APIが制限された場合のフォールバック（検索プレイヤー＋実在サンプル動画）
       return [
         {
           videoId: '',
@@ -1718,7 +2456,6 @@
       const savedKey = localStorage.getItem('xp_chrome_gemini_key') || '';
       const apiKey = savedKey.trim();
 
-      // APIキーが未設定（GitHub Pages公開時など）の場合は即座に無料Web検索エンジンへフォールバック
       if (!apiKey) {
         return await fetchFreeWebSearch(userQuery);
       }
@@ -1746,7 +2483,6 @@
           .filter(s => s.uri && s.title);
         return { text, sources };
       } catch (err) {
-        // APIキーエラー時も自動的に無料検索エンジンへフォールバック
         return await fetchFreeWebSearch(userQuery);
       }
     }
@@ -1996,7 +2732,6 @@
               <div class="flex flex-col min-h-full">
                 ${subTabsHtml}
                 <div class="p-4 max-w-3xl mx-auto w-full space-y-4">
-                  <!-- AI による概要カード -->
                   <div class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 rounded-xl p-4 shadow-sm">
                     <div class="flex items-center gap-2 text-xs font-bold text-indigo-800 mb-2">
                       <span class="text-base">✨</span>
@@ -2004,7 +2739,6 @@
                     </div>
                     <div class="text-xs sm:text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">${tab.summary}</div>
                   </div>
-                  <!-- Web検索結果リンク一覧 -->
                   <div class="space-y-2.5">
                     <div class="text-xs font-bold text-gray-500">Web 検索結果（OS内ブラウザ閲覧対応）</div>
                     ${sourcesHtml}
@@ -2048,7 +2782,6 @@
           return;
         }
 
-        // ホーム画面
         bodyEl.innerHTML = `
           <div class="h-full flex flex-col items-center justify-center p-6 text-center space-y-4">
             <div class="text-4xl font-bold tracking-tight">
@@ -2097,7 +2830,6 @@
         const q = rawInput.trim();
         if (!q) return;
 
-        // YouTube URLが直接入力された場合は動画タブで即再生
         const ytMatch = q.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
         if (ytMatch) {
           const vid = ytMatch[1];
@@ -2149,7 +2881,6 @@
         renderBody();
       };
 
-      // イベント登録
       win.querySelector('.chrome-search-form').addEventListener('submit', (e) => {
         e.preventDefault();
         executeChromeSearch(getActiveTab(), omnibox.value);
@@ -2158,7 +2889,6 @@
         executeChromeSearch(getActiveTab(), omnibox.value);
       });
 
-      // APIキー設定パネル開閉・保存
       const keyPanel = win.querySelector('.chrome-key-panel');
       const keyInput = win.querySelector('.chrome-key-input');
       keyInput.value = localStorage.getItem('xp_chrome_gemini_key') || '';
@@ -2187,7 +2917,7 @@
         }
       });
 
-      // ブックマーク追加・解除・クリック
+      // ブックマーク追加・解除・クリック（localStorage保存付き）
       bmStar.addEventListener('click', () => {
         const tab = getActiveTab();
         const val = (tab.mode === 'page' ? tab.pageUrl : tab.query) || omnibox.value.trim();
@@ -2198,6 +2928,7 @@
         } else {
           chromeBookmarks.push({ title: tab.title || val, query: val });
         }
+        persistChromeBookmarks();
         renderBookmarksBar();
       });
 
@@ -2211,11 +2942,11 @@
         const delBtn = e.target.closest('[data-bm-del]');
         if (delBtn) {
           chromeBookmarks.splice(+delBtn.dataset.bmDel, 1);
+          persistChromeBookmarks();
           renderBookmarksBar();
         }
       });
 
-      // タブ追加・切り替え・閉じる
       win.querySelector('.chrome-new-tab').addEventListener('click', () => {
         tabCounter++;
         const newTab = { id: tabCounter, title: '新しいタブ', query: '', mode: 'home', activeSubTab: 'all', summary: '', sources: [], videos: [], playingVideoId: '', pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false };
@@ -2269,7 +3000,6 @@
       const desktop = document.getElementById('xp-desktop');
       desktop.classList.add('redzone-chaos');
 
-      // 警告エラーポップアップ連鎖
       const msgs = [
         'GDI_DRAW_ERROR: 0x0000REDZ',
         'WARNING: SYSTEM_INTEGRITY_COMPROMISED',
@@ -2295,7 +3025,6 @@
       }, 220);
       redzoneTimers.push(popupTimer);
 
-      // 5秒後にブルースクリーンへ
       const bsodTimer = setTimeout(() => {
         clearInterval(popupTimer);
         document.querySelectorAll('.redzone-error-popup').forEach(el => el.remove());
@@ -2408,10 +3137,91 @@
     document.getElementById('menu-item-redzone').addEventListener('click', openRedzoneDialog);
     document.getElementById('menu-item-curse').addEventListener('click', launchCurseExe);
 
+    // シャットダウン / 再起動ダイアログ制御
+    const shutdownDialog = document.getElementById('xp-shutdown-dialog');
+    const poweroffScreen = document.getElementById('xp-poweroff-screen');
+    const poweroffMsg = document.getElementById('xp-poweroff-msg');
+    const powerOnBtn = document.getElementById('btn-power-on');
+
     document.getElementById('btn-xp-shutdown').addEventListener('click', () => {
+      startMenu.style.display = 'none';
+      shutdownDialog.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-cancel-shutdown').addEventListener('click', () => {
+      shutdownDialog.classList.add('hidden');
+    });
+
+    document.getElementById('btn-do-restart').addEventListener('click', () => {
+      shutdownDialog.classList.add('hidden');
       explorersContainer.innerHTML = '';
       taskExplorers.innerHTML = '';
+      playXPBootSequence();
     });
+
+    document.getElementById('btn-do-shutdown').addEventListener('click', () => {
+      shutdownDialog.classList.add('hidden');
+      poweroffScreen.classList.remove('hidden');
+      poweroffScreen.style.backgroundColor = '#003399';
+      poweroffMsg.textContent = 'Windows をシャットダウンしています...';
+      powerOnBtn.classList.add('hidden');
+
+      setTimeout(() => {
+        // タブを閉じることを試みる（スクリプトで開かれたタブ以外はブラウザ仕様で拒否されるためフォールバック表示）
+        try {
+          window.open('', '_self');
+          window.close();
+        } catch (e) {}
+
+        // 閉じられなかった場合はクラシックな電源断メッセージを表示
+        poweroffScreen.style.backgroundColor = '#000000';
+        poweroffMsg.textContent = 'コンピューターの電源を切る準備ができました。このタブを閉じてください。';
+        powerOnBtn.classList.remove('hidden');
+      }, 1800);
+    });
+
+    powerOnBtn.addEventListener('click', () => {
+      poweroffScreen.classList.add('hidden');
+      explorersContainer.innerHTML = '';
+      taskExplorers.innerHTML = '';
+      playXPBootSequence();
+    });
+
+    // =========================================================================
+    // 9. Windows XP 起動画面（ブートスクリーン＆ようこそ画面）
+    // =========================================================================
+    const bootScreen = document.getElementById('xp-boot-screen');
+    const welcomeScreen = document.getElementById('xp-welcome-screen');
+    let bootTimers = [];
+
+    function skipXPBootSequence() {
+      bootTimers.forEach(t => clearTimeout(t));
+      bootTimers = [];
+      bootScreen.classList.add('hidden');
+      welcomeScreen.classList.add('hidden');
+    }
+
+    function playXPBootSequence() {
+      skipXPBootSequence();
+      bootScreen.classList.remove('hidden');
+
+      const t1 = setTimeout(() => {
+        bootScreen.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+
+        const t2 = setTimeout(() => {
+          welcomeScreen.classList.add('hidden');
+        }, 1400);
+        bootTimers.push(t2);
+      }, 2800);
+      bootTimers.push(t1);
+    }
+
+    bootScreen.addEventListener('click', skipXPBootSequence);
+    welcomeScreen.addEventListener('click', skipXPBootSequence);
+
+    // ページ読み込み時に起動シーケンスを再生
+    playXPBootSequence();
   </script>
 </body>
 </html>
