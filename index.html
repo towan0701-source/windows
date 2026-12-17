@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Windows XP Professional - redzone.exe & 実用OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
@@ -1606,37 +1607,111 @@
       }
       if (!summary && sources.length > 0) {
         summary = `「${userQuery}」に関する検索結果が ${sources.length} 件見つかりました。\n` +
-          sources.slice(0, 3).map(s => `・${s.title}: ${s.snippet}`).join('\n');
+          sources.slice(0, 3).map(s => `・${s.title}`).join('\n');
       }
       if (!summary) {
-        summary = `「${userQuery}」に一致する情報が見つかりませんでした。別のキーワードでもお試しください。`;
+        summary = `「${userQuery}」に一致する概要は見つかりませんでした。別のキーワードでもお試しください。`;
       }
 
       return { text: summary, sources };
     }
 
-    // 記事本文をOS内リーダー用に取得（Qiita / Wikipedia / 一般URL対応）
-    async function fetchFreePageContent(title, url, sourceObj) {
+    // APIキーなしでOS内リーダーモードのページ本文を取得するヘルパー
+    async function fetchFreePageContent(title, url, sourceObj = null) {
       if (sourceObj && sourceObj.fullBody) {
-        return sourceObj.fullBody.slice(0, 5000) + (sourceObj.fullBody.length > 5000 ? '\n\n...(以下省略)' : '');
+        return sourceObj.fullBody;
       }
-      if (url.includes('wikipedia.org')) {
-        const cleanTitle = title.replace(/\s*-\s*Wikipedia$/, '');
+      if (url && url.includes('wikipedia.org/wiki/')) {
         try {
-          const apiUrl = `https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(cleanTitle)}&format=json&origin=*`;
-          const res = await fetch(apiUrl);
-          const data = await res.json();
-          const pages = data?.query?.pages || {};
-          const firstPage = Object.values(pages)[0];
-          if (firstPage && firstPage.extract) {
-            return firstPage.extract.slice(0, 4500) + (firstPage.extract.length > 4500 ? '\n\n...(以下省略)' : '');
+          const pageTitle = decodeURIComponent(url.split('/wiki/')[1].split('#')[0]);
+          const res = await fetch(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.extract) return data.extract;
           }
         } catch (e) {}
       }
-      if (sourceObj && sourceObj.snippet) {
-        return `【概要プレビュー】\n${sourceObj.snippet}\n\nURL: ${url}\n※全文を表示するには右上の「🖼️ 生フレーム埋め込み表示」をお試しください。`;
+      return (sourceObj && sourceObj.snippet)
+        ? `${sourceObj.snippet}\n\n※ 外部サイトのため、全文を表示するには右上の「🖼️ 生フレーム埋め込み表示」をお試しください。`
+        : `「${title}」の本文をリーダーモードで取得できませんでした。\n右上の「🖼️ 生フレーム埋め込み表示」に切り替えるか、API設定からGemini APIキーを入力してください。`;
+    }
+
+    // 動画タブ用：APIキー不要でYouTube動画を検索するヘルパー（公開API＋実在動画＋URL直接再生対応）
+    async function fetchFreeVideoSearch(userQuery) {
+      // 1. 直接 YouTube URL や 動画ID が入力された場合は最優先で返す
+      const directMatch = userQuery.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (directMatch) {
+        const vid = directMatch[1];
+        return [{
+          videoId: vid,
+          title: `YouTube 動画 (${vid})`,
+          author: 'YouTube Direct Play',
+          duration: 'HD',
+          thumb: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+        }];
       }
-      return `URL: ${url}\n\n右上の「🖼️ 生フレーム埋め込み表示」ボタンを押すとWebページを直接表示できます。`;
+
+      // 2. 複数の公開検索エンドポイントを順に試行
+      const endpoints = [
+        `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(userQuery)}&filter=videos`,
+        `https://api.piped.private.coffee/search?q=${encodeURIComponent(userQuery)}&filter=videos`,
+        `https://vid.puffyan.us/api/v1/search?q=${encodeURIComponent(userQuery)}&type=video`,
+        `https://inv.nadeko.net/api/v1/search?q=${encodeURIComponent(userQuery)}&type=video`
+      ];
+
+      for (const ep of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(ep, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const items = Array.isArray(data) ? data : (data.items || []);
+          const videos = items
+            .map(item => {
+              const rawUrl = item.url || '';
+              const videoId = item.videoId || (rawUrl.match(/v=([a-zA-Z0-9_-]{11})/) || [])[1];
+              if (!videoId) return null;
+              return {
+                videoId,
+                title: item.title || '動画',
+                author: item.uploaderName || item.author || 'YouTube',
+                duration: item.duration || '',
+                thumb: item.thumbnail || (item.videoThumbnails?.[0]?.url) || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+              };
+            })
+            .filter(Boolean)
+            .slice(0, 8);
+          if (videos.length > 0) return videos;
+        } catch (e) {}
+      }
+
+      // 3. 公開APIが制限された場合のフォールバック（検索プレイヤー＋実在サンプル動画）
+      return [
+        {
+          videoId: '',
+          searchQuery: userQuery,
+          title: `YouTube プレイヤーで「${userQuery}」を検索・再生`,
+          author: 'YouTube Embed Search',
+          duration: 'LIVE',
+          thumb: `https://placehold.co/320x180/1e293b/ffffff?text=${encodeURIComponent('▶ ' + userQuery)}`
+        },
+        {
+          videoId: 'aqz-KE-bpKQ',
+          title: 'Big Buck Bunny 60fps 4K (公式サンプル動画)',
+          author: 'Blender Foundation',
+          duration: '10:35',
+          thumb: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg'
+        },
+        {
+          videoId: 'QH2-TGUlwu4',
+          title: 'Nyan Cat [original]',
+          author: 'NyanCat',
+          duration: '3:37',
+          thumb: 'https://i.ytimg.com/vi/QH2-TGUlwu4/hqdefault.jpg'
+        }
+      ];
     }
 
     async function fetchGeminiWithSearch(userQuery, systemPrompt) {
@@ -1686,7 +1761,7 @@
       win.style.top = '32px';
 
       const tabs = [
-        { id: 1, title: '新しいタブ', query: '', mode: 'home', summary: '', sources: [], pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false }
+        { id: 1, title: '新しいタブ', query: '', mode: 'home', activeSubTab: 'all', summary: '', sources: [], videos: [], playingVideoId: '', pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false }
       ];
       let activeTabId = 1;
       let tabCounter = 1;
@@ -1813,33 +1888,156 @@
         }
 
         if (tab.mode === 'results') {
-          const sourcesHtml = tab.sources.length > 0
-            ? tab.sources.map((s, idx) => `
-                <div data-src-idx="${idx}" class="chrome-result-item p-3 border border-gray-200 rounded-lg hover:bg-blue-50/60 cursor-pointer transition">
-                  <div class="text-[11px] text-green-700 truncate">${s.uri}</div>
-                  <div class="text-sm font-bold text-blue-700 hover:underline mt-0.5">${s.title}</div>
-                  <div class="text-[11px] text-gray-500 mt-1">クリックしてこのOS内のChrome画面でページ内容を閲覧</div>
-                </div>
-              `).join('')
-            : '<div class="text-xs text-gray-500">関連する外部リンクが見つかりませんでした。</div>';
+          const isVideoTab = tab.activeSubTab === 'videos';
 
-          bodyEl.innerHTML = `
-            <div class="p-4 max-w-3xl mx-auto space-y-4">
-              <!-- AI による概要カード -->
-              <div class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 rounded-xl p-4 shadow-sm">
-                <div class="flex items-center gap-2 text-xs font-bold text-indigo-800 mb-2">
-                  <span class="text-base">✨</span>
-                  <span>AI による概要 (AI Overview)</span>
-                </div>
-                <div class="text-xs sm:text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">${tab.summary}</div>
-              </div>
-              <!-- Web検索結果リンク一覧 -->
-              <div class="space-y-2.5">
-                <div class="text-xs font-bold text-gray-500">Web 検索結果（OS内ブラウザ閲覧対応）</div>
-                ${sourcesHtml}
-              </div>
+          const subTabsHtml = `
+            <div class="flex items-center gap-4 border-b border-gray-200 px-4 bg-white sticky top-0 z-10 text-xs">
+              <button data-subtab="all" class="chrome-subtab py-2 border-b-2 font-bold cursor-pointer ${!isVideoTab ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600 hover:text-gray-900'}">🔍 すべて</button>
+              <button data-subtab="videos" class="chrome-subtab py-2 border-b-2 font-bold cursor-pointer ${isVideoTab ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600 hover:text-gray-900'}">🎬 動画</button>
             </div>
           `;
+
+          if (isVideoTab) {
+            const videoCardsHtml = (tab.videos || []).map((v, idx) => {
+              const isPlaying = tab.playingVideoId && (tab.playingVideoId === v.videoId || (v.videoId === '' && tab.playingVideoId === 'SEARCH'));
+              const originParam = /^https?:/.test(window.location.origin) ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+              const embedSrc = v.videoId
+                ? `https://www.youtube.com/embed/${v.videoId}?rel=0&playsinline=1&enablejsapi=1${originParam}`
+                : `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(v.searchQuery || tab.query)}${originParam}`;
+              const watchUrl = v.videoId
+                ? `https://www.youtube.com/watch?v=${v.videoId}`
+                : `https://www.youtube.com/results?search_query=${encodeURIComponent(v.searchQuery || tab.query)}`;
+
+              return `
+                <div class="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
+                  ${isPlaying
+                    ? `<div class="aspect-video w-full bg-black">
+                        <iframe src="${embedSrc}" class="w-full h-full border-none" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                      </div>
+                      <div class="bg-amber-50 border-t border-amber-200 px-2.5 py-1 text-[10px] text-amber-900 flex items-center justify-between gap-2">
+                        <span>エラー153が出る場合は右のリンクから再生できます</span>
+                        <a href="${watchUrl}" target="_blank" rel="noopener noreferrer" class="font-bold text-red-600 hover:underline flex-shrink-0">YouTubeで開く ↗</a>
+                      </div>`
+                    : `<div data-vid-idx="${idx}" class="chrome-vid-card relative aspect-video w-full bg-gray-900 cursor-pointer group overflow-hidden">
+                        <img src="${v.thumb}" alt="${v.title}" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition" onerror="this.src='https://placehold.co/320x180/111827/ffffff?text=Video'">
+                        <div class="absolute inset-0 bg-black/25 group-hover:bg-black/40 flex items-center justify-center transition">
+                          <div class="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center text-xl shadow-lg group-hover:scale-110 transition">▶</div>
+                        </div>
+                        ${v.duration ? `<span class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-mono">${v.duration}</span>` : ''}
+                      </div>`
+                  }
+                  <div class="p-3 space-y-1">
+                    <div class="text-xs sm:text-sm font-bold text-gray-900 line-clamp-2">${v.title}</div>
+                    <div class="text-[11px] text-gray-500 flex items-center justify-between gap-2">
+                      <span class="truncate">${v.author}</span>
+                      <div class="flex items-center gap-2 flex-shrink-0">
+                        <a href="${watchUrl}" target="_blank" rel="noopener noreferrer" class="text-gray-500 hover:text-red-600 hover:underline">YouTube↗</a>
+                        ${isPlaying
+                          ? `<button data-vid-stop="1" class="text-red-600 hover:underline cursor-pointer">■ 閉じる</button>`
+                          : `<button data-vid-idx="${idx}" class="chrome-vid-card text-blue-600 hover:underline font-bold cursor-pointer">▶ OS内でプレビュー再生</button>`
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            bodyEl.innerHTML = `
+              <div class="flex flex-col min-h-full">
+                ${subTabsHtml}
+                <div class="p-4 max-w-4xl mx-auto w-full space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-bold text-gray-500">「${tab.query}」の動画検索結果（クリックでそのまま再生プレビュー）</div>
+                    <form class="chrome-yt-direct-form flex items-center gap-1.5">
+                      <input type="text" class="chrome-yt-direct-input border border-gray-300 rounded-full px-3 py-1 text-[11px] w-56 outline-none focus:border-red-500" placeholder="YouTubeのURLを貼って即再生">
+                      <button type="submit" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer">▶ 再生</button>
+                    </form>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${videoCardsHtml || '<div class="text-xs text-gray-500">動画が見つかりませんでした。</div>'}
+                  </div>
+                </div>
+              </div>
+            `;
+
+            const directForm = bodyEl.querySelector('.chrome-yt-direct-form');
+            if (directForm) {
+              directForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = bodyEl.querySelector('.chrome-yt-direct-input').value.trim();
+                const m = val.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || (val.length === 11 ? [null, val] : null);
+                if (m && m[1]) {
+                  const vid = m[1];
+                  tab.videos.unshift({
+                    videoId: vid,
+                    title: `YouTube 動画 (${vid})`,
+                    author: 'YouTube Direct Play',
+                    duration: 'HD',
+                    thumb: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+                  });
+                  tab.playingVideoId = vid;
+                  renderBody();
+                }
+              });
+            }
+          } else {
+            const sourcesHtml = tab.sources.length > 0
+              ? tab.sources.map((s, idx) => `
+                  <div data-src-idx="${idx}" class="chrome-result-item p-3 border border-gray-200 rounded-lg hover:bg-blue-50/60 cursor-pointer transition">
+                    <div class="text-[11px] text-green-700 truncate">${s.uri}</div>
+                    <div class="text-sm font-bold text-blue-700 hover:underline mt-0.5">${s.title}</div>
+                    <div class="text-[11px] text-gray-500 mt-1">クリックしてこのOS内のChrome画面でページ内容を閲覧</div>
+                  </div>
+                `).join('')
+              : '<div class="text-xs text-gray-500">関連する外部リンクが見つかりませんでした。</div>';
+
+            bodyEl.innerHTML = `
+              <div class="flex flex-col min-h-full">
+                ${subTabsHtml}
+                <div class="p-4 max-w-3xl mx-auto w-full space-y-4">
+                  <!-- AI による概要カード -->
+                  <div class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-bold text-indigo-800 mb-2">
+                      <span class="text-base">✨</span>
+                      <span>AI による概要 (AI Overview)</span>
+                    </div>
+                    <div class="text-xs sm:text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">${tab.summary}</div>
+                  </div>
+                  <!-- Web検索結果リンク一覧 -->
+                  <div class="space-y-2.5">
+                    <div class="text-xs font-bold text-gray-500">Web 検索結果（OS内ブラウザ閲覧対応）</div>
+                    ${sourcesHtml}
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          bodyEl.querySelectorAll('.chrome-subtab').forEach(btn => {
+            btn.addEventListener('click', () => {
+              tab.activeSubTab = btn.dataset.subtab;
+              renderBody();
+            });
+          });
+
+          bodyEl.querySelectorAll('.chrome-vid-card').forEach(el => {
+            el.addEventListener('click', () => {
+              const vid = tab.videos[+el.dataset.vidIdx];
+              if (vid) {
+                tab.playingVideoId = vid.videoId || 'SEARCH';
+                renderBody();
+              }
+            });
+          });
+
+          const stopBtn = bodyEl.querySelector('[data-vid-stop]');
+          if (stopBtn) {
+            stopBtn.addEventListener('click', () => {
+              tab.playingVideoId = '';
+              renderBody();
+            });
+          }
 
           bodyEl.querySelectorAll('.chrome-result-item').forEach(el => {
             el.addEventListener('click', () => {
@@ -1899,6 +2097,26 @@
         const q = rawInput.trim();
         if (!q) return;
 
+        // YouTube URLが直接入力された場合は動画タブで即再生
+        const ytMatch = q.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        if (ytMatch) {
+          const vid = ytMatch[1];
+          tab.query = q;
+          tab.title = 'YouTube 再生';
+          tab.activeSubTab = 'videos';
+          tab.videos = [{
+            videoId: vid,
+            title: `YouTube 動画 (${vid})`,
+            author: 'YouTube Direct Play',
+            duration: 'HD',
+            thumb: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+          }];
+          tab.playingVideoId = vid;
+          tab.mode = 'results';
+          renderBody();
+          return;
+        }
+
         if (/^https?:\/\//i.test(q)) {
           await openPageInChrome(tab, q, q);
           return;
@@ -1907,19 +2125,25 @@
         tab.query = q;
         tab.title = q;
         tab.mode = 'loading';
+        tab.playingVideoId = '';
         renderBody();
 
         try {
-          const res = await fetchGeminiWithSearch(
-            q,
-            'あなたはGoogle検索の「AIによる概要」です。最新の検索結果に基づき、質問やキーワードに対する分かりやすく正確な要約を日本語で3〜5文程度で簡潔にまとめてください。'
-          );
+          const [res, videoResults] = await Promise.all([
+            fetchGeminiWithSearch(
+              q,
+              'あなたはGoogle検索の「AIによる概要」です。最新の検索結果に基づき、質問やキーワードに対する分かりやすく正確な要約を日本語で3〜5文程度で簡潔にまとめてください。'
+            ),
+            fetchFreeVideoSearch(q)
+          ]);
           tab.summary = res.text;
           tab.sources = res.sources;
+          tab.videos = videoResults;
           tab.mode = 'results';
         } catch (e) {
           tab.summary = '検索情報の取得中にエラーが発生しました。もう一度お試しください。';
           tab.sources = [];
+          tab.videos = [];
           tab.mode = 'results';
         }
         renderBody();
@@ -1994,7 +2218,7 @@
       // タブ追加・切り替え・閉じる
       win.querySelector('.chrome-new-tab').addEventListener('click', () => {
         tabCounter++;
-        const newTab = { id: tabCounter, title: '新しいタブ', query: '', mode: 'home', summary: '', sources: [], pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false };
+        const newTab = { id: tabCounter, title: '新しいタブ', query: '', mode: 'home', activeSubTab: 'all', summary: '', sources: [], videos: [], playingVideoId: '', pageHtml: '', pageTitle: '', pageUrl: '', iframeMode: false };
         tabs.push(newTab);
         activeTabId = newTab.id;
         renderBody();
