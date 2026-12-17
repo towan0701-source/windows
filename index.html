@@ -1,12 +1,77 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
+<html lang="ja"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Windows XP Professional - redzone.exe & 実用OS</title>
+  <meta name="theme-color" content="#0054E3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Windows XP">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Windows XP Professional - redzone.exe &amp; 実用OS</title>
+  <!-- 単一ファイル完結用の PWA マニフェストを動的に設定 -->
+  <link id="xp-pwa-manifest" rel="manifest" href="blob:https://5iq1x8awshtqd2chz5xt0p1qod6kzbg8bsmkpmh9480xrvbkfy-h1045175073.scf.usercontent.goog/8e80766c-3e55-4180-8857-a34cdcf723f8">
+  <script>
+    (function setupPWAManifest() {
+      // Windows XP 風アイコンを SVG Data URL として生成（192x192 / 512x512 対応）
+      const svgIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+          <rect width="192" height="192" rx="36" fill="#0054E3"/>
+          <g transform="translate(36, 40) skewX(-8)">
+            <rect x="0" y="0" width="54" height="50" rx="6" fill="#F25022"/>
+            <rect x="62" y="0" width="54" height="50" rx="6" fill="#7FBA00"/>
+            <rect x="0" y="58" width="54" height="50" rx="6" fill="#00A4EF"/>
+            <rect x="62" y="58" width="54" height="50" rx="6" fill="#FFB900"/>
+          </g>
+        </svg>`.trim();
+      const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+      const manifestObj = {
+        name: 'Windows XP Professional - redzone.exe & 実用OS',
+        short_name: 'Windows XP',
+        description: 'ブラウザ上で動作する Windows XP Professional 実用OS シミュレーター',
+        start_url: location.href,
+        display: 'standalone',
+        background_color: '#003399',
+        theme_color: '#0054E3',
+        icons: [
+          {
+            src: iconDataUrl,
+            sizes: '192x192',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          },
+          {
+            src: iconDataUrl,
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.getElementById('xp-pwa-manifest');
+      if (manifestLink) {
+        manifestLink.setAttribute('href', manifestUrl);
+      }
+
+      // Apple / 汎用ファビコンにも同じアイコンを設定
+      const favicon = document.createElement('link');
+      favicon.rel = 'icon';
+      favicon.type = 'image/svg+xml';
+      favicon.href = iconDataUrl;
+      document.head.appendChild(favicon);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconDataUrl;
+      document.head.appendChild(appleIcon);
+    })();
+  </script><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2236%22%20fill%3D%22%230054E3%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cg%20transform%3D%22translate(36%2C%2040)%20skewX(-8)%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%23F25022%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%2262%22%20y%3D%220%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%237FBA00%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%220%22%20y%3D%2258%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%2300A4EF%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%2262%22%20y%3D%2258%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%23FFB900%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E"><link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2236%22%20fill%3D%22%230054E3%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cg%20transform%3D%22translate(36%2C%2040)%20skewX(-8)%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%23F25022%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%2262%22%20y%3D%220%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%237FBA00%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%220%22%20y%3D%2258%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%2300A4EF%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%2262%22%20y%3D%2258%22%20width%3D%2254%22%20height%3D%2250%22%20rx%3D%226%22%20fill%3D%22%23FFB900%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Share+Tech+Mono&amp;family=Noto+Sans+JP:wght@400;700&amp;display=swap" rel="stylesheet">
   <style>
     body, html {
       margin: 0;
@@ -308,7 +373,7 @@
       animation: xpBootSlide 1.5s linear infinite;
     }
   </style>
-</head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.bottom-4{bottom:1rem}.bottom-6{bottom:1.5rem}.right-4{right:1rem}.top-0{top:0px}.bottom-2{bottom:0.5rem}.right-2{right:0.5rem}.left-10{left:2.5rem}.top-10{top:2.5rem}.z-\[90000\]{z-index:90000}.z-\[99997\]{z-index:99997}.z-\[99998\]{z-index:99998}.z-\[99999\]{z-index:99999}.z-10{z-index:10}.z-30{z-index:30}.my-1{margin-top:0.25rem;margin-bottom:0.25rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-8{margin-top:2rem}.ml-0\.5{margin-left:0.125rem}.ml-2{margin-left:0.5rem}.mr-2{margin-right:0.5rem}.mb-2{margin-bottom:0.5rem}.mt-1{margin-top:0.25rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.flex{display:flex}.grid{display:grid}.contents{display:contents}.hidden{display:none}.aspect-video{aspect-ratio:16 / 9}.h-10{height:2.5rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-4{height:1rem}.h-full{height:100%}.h-6{height:1.5rem}.max-h-\[calc\(100vh-40px\)\]{max-height:calc(100vh - 40px)}.max-h-44{max-height:11rem}.min-h-\[310px\]{min-height:310px}.min-h-full{min-height:100%}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-\[172px\]{width:172px}.w-\[340px\]{width:340px}.w-full{width:100%}.w-max{width:max-content}.w-12{width:3rem}.w-56{width:14rem}.w-28{width:7rem}.w-32{width:8rem}.min-w-\[180px\]{min-width:180px}.min-w-\[210px\]{min-width:210px}.max-w-3xl{max-width:48rem}.max-w-\[92vw\]{max-width:92vw}.max-w-\[140px\]{max-width:140px}.max-w-\[160px\]{max-width:160px}.max-w-\[170px\]{max-width:170px}.max-w-md{max-width:28rem}.max-w-4xl{max-width:56rem}.max-w-\[440px\]{max-width:440px}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.-skew-x-6{--tw-skew-x:-6deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.grid-flow-col{grid-auto-flow:column}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-rows-6{grid-template-rows:repeat(6, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-around{justify-content:space-around}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-\[3px\]{gap:3px}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.rounded{border-radius:0.25rem}.rounded-\[1px\]{border-radius:1px}.rounded-\[4px\]{border-radius:4px}.rounded-sm{border-radius:0.125rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-t-lg{border-top-left-radius:0.5rem;border-top-right-radius:0.5rem}.rounded-bl-sm{border-bottom-left-radius:0.125rem}.rounded-br-sm{border-bottom-right-radius:0.125rem}.rounded-tl-sm{border-top-left-radius:0.125rem}.rounded-tr-sm{border-top-right-radius:0.125rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b-2{border-bottom-width:2px}.border-l{border-left-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-b{border-bottom-width:1px}.border-dashed{border-style:dashed}.border-none{border-style:none}.border-\[\#003399\]{--tw-border-opacity:1;border-color:rgb(0 51 153 / var(--tw-border-opacity, 1))}.border-\[\#16429B\]{--tw-border-opacity:1;border-color:rgb(22 66 155 / var(--tw-border-opacity, 1))}.border-\[\#7A7A7A\]{--tw-border-opacity:1;border-color:rgb(122 122 122 / var(--tw-border-opacity, 1))}.border-\[\#E59700\]{--tw-border-opacity:1;border-color:rgb(229 151 0 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253 / var(--tw-border-opacity, 1))}.border-blue-400{--tw-border-opacity:1;border-color:rgb(96 165 250 / var(--tw-border-opacity, 1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(229 231 235 / var(--tw-border-opacity, 1))}.border-gray-300{--tw-border-opacity:1;border-color:rgb(209 213 219 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-white\/60{border-color:rgb(255 255 255 / 0.6)}.border-white\/80{border-color:rgb(255 255 255 / 0.8)}.border-\[\#1941A5\]{--tw-border-opacity:1;border-color:rgb(25 65 165 / var(--tw-border-opacity, 1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-blue-600{--tw-border-opacity:1;border-color:rgb(37 99 235 / var(--tw-border-opacity, 1))}.border-\[\#454545\]{--tw-border-opacity:1;border-color:rgb(69 69 69 / var(--tw-border-opacity, 1))}.border-black{--tw-border-opacity:1;border-color:rgb(0 0 0 / var(--tw-border-opacity, 1))}.border-gray-600{--tw-border-opacity:1;border-color:rgb(75 85 99 / var(--tw-border-opacity, 1))}.border-gray-700{--tw-border-opacity:1;border-color:rgb(55 65 81 / var(--tw-border-opacity, 1))}.border-current{border-color:currentColor}.border-gray-400{--tw-border-opacity:1;border-color:rgb(156 163 175 / var(--tw-border-opacity, 1))}.border-orange-500{--tw-border-opacity:1;border-color:rgb(249 115 22 / var(--tw-border-opacity, 1))}.border-t-blue-600{--tw-border-opacity:1;border-top-color:rgb(37 99 235 / var(--tw-border-opacity, 1))}.bg-\[\#003399\]{--tw-bg-opacity:1;background-color:rgb(0 51 153 / var(--tw-bg-opacity, 1))}.bg-\[\#00A4EF\]{--tw-bg-opacity:1;background-color:rgb(0 164 239 / var(--tw-bg-opacity, 1))}.bg-\[\#0F8EEA\]{--tw-bg-opacity:1;background-color:rgb(15 142 234 / var(--tw-bg-opacity, 1))}.bg-\[\#38B000\]{--tw-bg-opacity:1;background-color:rgb(56 176 0 / var(--tw-bg-opacity, 1))}.bg-\[\#5A7EDC\]{--tw-bg-opacity:1;background-color:rgb(90 126 220 / var(--tw-bg-opacity, 1))}.bg-\[\#7FBA00\]{--tw-bg-opacity:1;background-color:rgb(127 186 0 / var(--tw-bg-opacity, 1))}.bg-\[\#D3E5FA\]{--tw-bg-opacity:1;background-color:rgb(211 229 250 / var(--tw-bg-opacity, 1))}.bg-\[\#E0433E\]{--tw-bg-opacity:1;background-color:rgb(224 67 62 / var(--tw-bg-opacity, 1))}.bg-\[\#F25022\]{--tw-bg-opacity:1;background-color:rgb(242 80 34 / var(--tw-bg-opacity, 1))}.bg-\[\#FFB900\]{--tw-bg-opacity:1;background-color:rgb(255 185 0 / var(--tw-bg-opacity, 1))}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0 / var(--tw-bg-opacity, 1))}.bg-black\/45{background-color:rgb(0 0 0 / 0.45)}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-red-700{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-\[\#3980F4\]{--tw-bg-opacity:1;background-color:rgb(57 128 244 / var(--tw-bg-opacity, 1))}.bg-\[\#dee1e6\]{--tw-bg-opacity:1;background-color:rgb(222 225 230 / var(--tw-bg-opacity, 1))}.bg-\[\#f1f3f4\]{--tw-bg-opacity:1;background-color:rgb(241 243 244 / var(--tw-bg-opacity, 1))}.bg-\[\#f8f9fa\]{--tw-bg-opacity:1;background-color:rgb(248 249 250 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-transparent{background-color:transparent}.bg-black\/25{background-color:rgb(0 0 0 / 0.25)}.bg-black\/80{background-color:rgb(0 0 0 / 0.8)}.bg-gray-900{--tw-bg-opacity:1;background-color:rgb(17 24 39 / var(--tw-bg-opacity, 1))}.bg-\[\#1e1e1e\]{--tw-bg-opacity:1;background-color:rgb(30 30 30 / var(--tw-bg-opacity, 1))}.bg-\[\#252526\]{--tw-bg-opacity:1;background-color:rgb(37 37 38 / var(--tw-bg-opacity, 1))}.bg-\[\#3c3c3c\]{--tw-bg-opacity:1;background-color:rgb(60 60 60 / var(--tw-bg-opacity, 1))}.bg-\[\#ECE9D8\]{--tw-bg-opacity:1;background-color:rgb(236 233 216 / var(--tw-bg-opacity, 1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.bg-gray-500{--tw-bg-opacity:1;background-color:rgb(107 114 128 / var(--tw-bg-opacity, 1))}.bg-gray-400{--tw-bg-opacity:1;background-color:rgb(156 163 175 / var(--tw-bg-opacity, 1))}.bg-gradient-to-b{background-image:linear-gradient(to bottom, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-\[\#1868CE\]{--tw-gradient-from:#1868CE var(--tw-gradient-from-position);--tw-gradient-to:rgb(24 104 206 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#3168D5\]{--tw-gradient-from:#3168D5 var(--tw-gradient-from-position);--tw-gradient-to:rgb(49 104 213 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#5A7EDC\]{--tw-gradient-from:#5A7EDC var(--tw-gradient-from-position);--tw-gradient-to:rgb(90 126 220 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-\[\#7DB4FF\]{--tw-gradient-from:#7DB4FF var(--tw-gradient-from-position);--tw-gradient-to:rgb(125 180 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-blue-50{--tw-gradient-from:#eff6ff var(--tw-gradient-from-position);--tw-gradient-to:rgb(239 246 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-\[\#2F68F0\]{--tw-gradient-to:rgb(47 104 240 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #2F68F0 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#6B93E6\]{--tw-gradient-to:rgb(107 147 230 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #6B93E6 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-indigo-50{--tw-gradient-to:rgb(238 242 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #eef2ff var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#0E3BB5\]{--tw-gradient-to:#0E3BB5 var(--tw-gradient-to-position)}.to-\[\#4993E6\]{--tw-gradient-to:#4993E6 var(--tw-gradient-to-position)}.to-\[\#4A95EC\]{--tw-gradient-to:#4A95EC var(--tw-gradient-to-position)}.to-\[\#5A7EDC\]{--tw-gradient-to:#5A7EDC var(--tw-gradient-to-position)}.to-purple-50{--tw-gradient-to:#faf5ff var(--tw-gradient-to-position)}.object-cover{object-fit:cover}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.p-\[2px\]{padding:2px}.p-8{padding:2rem}.p-2{padding:0.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-7{padding-top:1.75rem;padding-bottom:1.75rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-6{padding-top:1.5rem}.pt-1\.5{padding-top:0.375rem}.pl-2{padding-left:0.5rem}.pr-2{padding-right:0.5rem}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[11px\]{font-size:11px}.text-\[8px\]{font-size:8px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10px\]{font-size:10px}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.italic{font-style:italic}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-5{line-height:1.25rem}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#00136B\]{--tw-text-opacity:1;color:rgb(0 19 107 / var(--tw-text-opacity, 1))}.text-\[\#FF6600\]{--tw-text-opacity:1;color:rgb(255 102 0 / var(--tw-text-opacity, 1))}.text-black{--tw-text-opacity:1;color:rgb(0 0 0 / var(--tw-text-opacity, 1))}.text-blue-200{--tw-text-opacity:1;color:rgb(191 219 254 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-gray-300{--tw-text-opacity:1;color:rgb(209 213 219 / var(--tw-text-opacity, 1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-red-200{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-gray-900{--tw-text-opacity:1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.text-green-600{--tw-text-opacity:1;color:rgb(22 163 74 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-yellow-500{--tw-text-opacity:1;color:rgb(234 179 8 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61 / var(--tw-text-opacity, 1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-\[\#d4d4d4\]{--tw-text-opacity:1;color:rgb(212 212 212 / var(--tw-text-opacity, 1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.text-gray-200{--tw-text-opacity:1;color:rgb(229 231 235 / var(--tw-text-opacity, 1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.opacity-90{opacity:0.9}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_0_10px_\#00A4EF\]{--tw-shadow:0 0 10px #00A4EF;--tw-shadow-colored:0 0 10px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_0_10px_\#7FBA00\]{--tw-shadow:0 0 10px #7FBA00;--tw-shadow-colored:0 0 10px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_0_10px_\#F25022\]{--tw-shadow:0 0 10px #F25022;--tw-shadow-colored:0 0 10px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_0_10px_\#FFB900\]{--tw-shadow:0 0 10px #FFB900;--tw-shadow-colored:0 0 10px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.06));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow-lg{--tw-drop-shadow:drop-shadow(0 10px 8px rgb(0 0 0 / 0.04)) drop-shadow(0 4px 3px rgb(0 0 0 / 0.1));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.focus-within\:border-blue-500:focus-within{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus-within\:bg-white:focus-within{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-\[\#316AC5\]:hover{--tw-bg-opacity:1;background-color:rgb(49 106 197 / var(--tw-bg-opacity, 1))}.hover\:bg-green-500:hover{--tw-bg-opacity:1;background-color:rgb(34 197 94 / var(--tw-bg-opacity, 1))}.hover\:bg-purple-700:hover{--tw-bg-opacity:1;background-color:rgb(126 34 206 / var(--tw-bg-opacity, 1))}.hover\:bg-red-500:hover{--tw-bg-opacity:1;background-color:rgb(239 68 68 / var(--tw-bg-opacity, 1))}.hover\:bg-red-600:hover{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:bg-\[\#5294FF\]:hover{--tw-bg-opacity:1;background-color:rgb(82 148 255 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-100:hover{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-200:hover{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-300:hover{--tw-bg-opacity:1;background-color:rgb(209 213 219 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50\/60:hover{background-color:rgb(239 246 255 / 0.6)}.hover\:bg-\[\#505050\]:hover{--tw-bg-opacity:1;background-color:rgb(80 80 80 / var(--tw-bg-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:text-red-500:hover{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.hover\:text-yellow-500:hover{--tw-text-opacity:1;color:rgb(234 179 8 / var(--tw-text-opacity, 1))}.hover\:text-gray-900:hover{--tw-text-opacity:1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.hover\:text-red-600:hover{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-red-500:focus{--tw-border-opacity:1;border-color:rgb(239 68 68 / var(--tw-border-opacity, 1))}.group:hover .group-hover\:scale-105{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:scale-110{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:bg-black\/40{background-color:rgb(0 0 0 / 0.4)}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:text-base{font-size:1rem;line-height:1.5rem}}</style></head>
 <body>
 
   <!-- Windows XP デスクトップ画面 -->
@@ -389,7 +454,32 @@
     </div>
 
     <!-- 開いたアプリウィンドウが格納されるコンテナ -->
-    <div id="xp-explorers-container"></div>
+    <div id="xp-explorers-container"><div class="xp-window" style="width: 520px; height: 400px; max-width: 95vw; left: 128.948px; top: 70.4797px; z-index: 220; display: flex;">
+        <div class="xp-titlebar">
+          <div class="flex items-center gap-1.5"><span>📘</span><span>文書1 - Microsoft Word</span></div>
+          <div class="flex items-center gap-1">
+            <button class="xp-win-btn xp-win-btn-blue win-min-btn">_</button>
+            <button class="xp-win-btn xp-win-btn-blue win-max-btn">□</button>
+            <button class="xp-win-btn xp-win-btn-close win-close-btn">×</button>
+          </div>
+        </div>
+        <div class="bg-[#ECE9D8] border-b border-gray-400 p-1.5 flex flex-wrap items-center gap-1 text-xs">
+          <button data-cmd="bold" class="xp-btn font-bold px-2">B</button>
+          <button data-cmd="italic" class="xp-btn italic px-2">I</button>
+          <button data-cmd="underline" class="xp-btn underline px-2">U</button>
+          <button data-cmd="justifyLeft" class="xp-btn px-2">左揃え</button>
+          <button data-cmd="justifyCenter" class="xp-btn px-2">中央</button>
+          <div class="flex-1"></div>
+          <input type="text" class="word-filename border border-gray-400 px-1.5 py-0.5 text-xs w-32 bg-white" value="無題の文書.html">
+          <button class="word-save-btn xp-btn font-bold text-blue-800">💾 保存</button>
+        </div>
+        <div class="flex-1 bg-gray-400 p-3 overflow-y-auto flex justify-center">
+          <div class="word-editor bg-white w-full max-w-[440px] min-h-full p-6 shadow text-sm text-black outline-none" contenteditable="true">
+            <h2 style="text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 8px;">新規ドキュメント</h2>
+            <p style="text-align: center;">ここに文章を自由に入力できます。太字・斜体・下線などの書式設定や、HTML形式でのファイル保存に対応しています。</p>
+          </div>
+        </div>
+      </div></div>
 
     <!-- redzone.exe 実行確認ダイアログ -->
     <div id="redzone-dialog" class="xp-window hidden" style="width: 380px; max-width: 92vw; left: calc(50% - 190px); top: 24%; z-index: 40000;">
@@ -417,18 +507,18 @@
     </div>
 
     <!-- 変更保存確認ダイアログ（保存・保存しない・キャンセル） -->
-    <div id="xp-unsaved-dialog" class="xp-window hidden" style="width: 380px; max-width: 92vw; left: calc(50% - 190px); top: 30%; z-index: 80000;">
+    <div id="xp-unsaved-dialog" class="xp-window hidden" style="width: 380px; max-width: 92vw; left: calc(50% - 190px); top: 30%; z-index: 216;">
       <div class="xp-titlebar">
         <div class="flex items-center gap-1.5">
           <span>⚠️</span>
-          <span id="xp-unsaved-title">確認</span>
+          <span id="xp-unsaved-title">Visual Studio Code</span>
         </div>
         <button id="xp-unsaved-x" class="xp-win-btn xp-win-btn-close">×</button>
       </div>
       <div class="p-4 space-y-4 text-xs text-black">
         <div class="flex items-start gap-3">
           <div class="text-3xl">❓</div>
-          <div id="xp-unsaved-message" class="leading-relaxed font-bold pt-1">変更内容を保存しますか？</div>
+          <div id="xp-unsaved-message" class="leading-relaxed font-bold pt-1">「index.html」への変更内容を保存しますか？</div>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-300">
           <button id="xp-unsaved-save" class="xp-btn font-bold text-blue-800">保存(S)</button>
@@ -439,7 +529,7 @@
     </div>
 
     <!-- デスクトップ右クリックメニュー -->
-    <div id="xp-context-menu" class="xp-context-menu">
+    <div id="xp-context-menu" class="xp-context-menu" style="display: none; left: 263px; top: 220px;">
       <div id="ctx-refresh" class="xp-context-item"><span>最新の情報に更新(E)</span></div>
       <div class="border-t border-gray-300 my-1"></div>
       <div id="ctx-new-doc" class="xp-context-item"><span>📘 新規 Word 文書</span></div>
@@ -455,7 +545,7 @@
     <input type="file" id="xp-bg-file-input" accept="image/*" class="hidden">
 
     <!-- スタートメニュー -->
-    <div id="xp-start-menu" class="xp-start-menu">
+    <div id="xp-start-menu" class="xp-start-menu" style="display: none;">
       <div class="bg-gradient-to-r from-[#1868CE] to-[#4A95EC] text-white p-2.5 flex items-center gap-2.5 border-b-2 border-[#E59700]">
         <div class="w-10 h-10 rounded bg-white/20 border border-white flex items-center justify-center text-2xl shadow">🧑‍💻</div>
         <div class="font-bold text-sm drop-shadow">Administrator</div>
@@ -523,13 +613,16 @@
           <span class="text-base">🪟</span>
           <span>スタート</span>
         </button>
-        <div id="xp-task-explorers" class="flex items-center gap-1 px-2 overflow-x-auto flex-1"></div>
+        <div id="xp-task-explorers" class="flex items-center gap-1 px-2 overflow-x-auto flex-1"><button class="h-6 px-2.5 bg-[#3980F4] hover:bg-[#5294FF] text-white text-xs rounded border border-[#1941A5] flex items-center gap-1.5 max-w-[160px] truncate shadow-inner cursor-pointer"><span>📘</span><span class="truncate">Microsoft Word</span></button></div>
       </div>
       <!-- 通知領域（タスクトレイ） -->
       <div class="h-full bg-[#0F8EEA] border-l border-[#16429B] px-3 flex items-center gap-2 text-white text-xs flex-shrink-0 shadow-inner">
+        <button id="btn-pwa-install" class="hidden bg-green-600 hover:bg-green-500 text-white text-[11px] font-bold px-2 py-0.5 rounded border border-white/60 cursor-pointer shadow" title="このOSをPCやスマホにインストール">
+          ⬇ インストール
+        </button>
         <span title="セキュリティ警告">🛡️</span>
         <span title="音量">🔊</span>
-        <span id="xp-clock" class="font-mono">21:00</span>
+        <span id="xp-clock" class="font-mono">11:54</span>
       </div>
     </div>
   </div>
@@ -590,7 +683,7 @@
   </div>
 
   <!-- Windows XP 起動画面（ブートスクリーン） -->
-  <div id="xp-boot-screen" class="fixed inset-0 bg-black text-white flex flex-col items-center justify-center z-[99998] select-none cursor-pointer">
+  <div id="xp-boot-screen" class="fixed inset-0 bg-black text-white flex flex-col items-center justify-center z-[99998] select-none cursor-pointer hidden">
     <div class="flex flex-col items-center space-y-6">
       <div class="flex items-end gap-2">
         <div class="grid grid-cols-2 gap-1 w-14 h-12 -skew-x-6">
@@ -638,6 +731,53 @@
 
   <script>
     // =========================================================================
+    // 0. PWA インストール制御（アドレスバー横ボタン＆タスクバーボタン対応）
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    const pwaInstallBtn = document.getElementById('btn-pwa-install');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (pwaInstallBtn) {
+        pwaInstallBtn.classList.remove('hidden');
+      }
+    });
+
+    if (pwaInstallBtn) {
+      pwaInstallBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          pwaInstallBtn.classList.add('hidden');
+        }
+        deferredInstallPrompt = null;
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      if (pwaInstallBtn) pwaInstallBtn.classList.add('hidden');
+      deferredInstallPrompt = null;
+    });
+
+    // Service Worker の登録（単一ファイル完結のため Blob URL で生成）
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      const swCode = `
+        self.addEventListener('install', () => self.skipWaiting());
+        self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', (event) => {
+          event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+        });
+      `;
+      try {
+        const swBlob = new Blob([swCode], { type: 'text/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      } catch (e) {}
+    }
+
+    // =========================================================================
     // 1. 基本状態管理・時計・右クリックメニュー・スタートメニュー・背景画像保存
     // =========================================================================
     let windowZIndex = 200;
@@ -681,6 +821,25 @@
     }
 
     const savedVirtualFiles = loadVirtualDocs();
+
+    // ごみ箱ストレージ（localStorage対応）
+    const STORAGE_KEY_BIN = 'xp_recycle_bin_files_v1';
+    function loadRecycleBin() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BIN);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+    function persistRecycleBin() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BIN, JSON.stringify(recycleBinFiles));
+      } catch (e) {}
+    }
+    const recycleBinFiles = loadRecycleBin();
 
     // デスクトップ画面上の動的アイコン（デスクトップフォルダ内のファイル・フォルダ）を描画
     function renderDesktopDynamicIcons() {
@@ -1125,15 +1284,15 @@
         if (recycleBinFiles.length === 0) {
           return '<div class="text-gray-500 p-3 text-center">ごみ箱は空です。</div>';
         }
-        return recycleBinFiles.map((f, idx) => `
+        return recycleBinFiles.map((f) => `
           <div class="p-2 border rounded hover:bg-blue-50 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 truncate">
               <span class="text-lg">${f.icon}</span>
               <span class="font-bold truncate">${f.name}</span>
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button data-restore-idx="${idx}" class="xp-btn text-[11px] font-bold text-blue-800">↩ 復元</button>
-              <button data-delete-idx="${idx}" class="xp-btn text-[11px] font-bold text-red-700">✕ 削除</button>
+              <button data-restore-id="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">↩ 復元</button>
+              <button data-delete-id="${f.id}" class="xp-btn text-[11px] font-bold text-red-700">✕ 削除</button>
             </div>
           </div>
         `).join('');
@@ -1176,24 +1335,30 @@
       });
 
       listEl.addEventListener('click', (e) => {
-        const restoreBtn = e.target.closest('[data-restore-idx]');
+        const restoreBtn = e.target.closest('[data-restore-id]');
         if (restoreBtn) {
-          const idx = parseInt(restoreBtn.dataset.restoreIdx, 10);
-          const [restored] = recycleBinFiles.splice(idx, 1);
-          if (restored) {
-            savedVirtualFiles.unshift(restored);
-            persistRecycleBin();
-            persistVirtualDocs();
-            listEl.innerHTML = renderBin();
+          const targetId = restoreBtn.dataset.restoreId;
+          const idx = recycleBinFiles.findIndex(item => item.id === targetId);
+          if (idx >= 0) {
+            const [restored] = recycleBinFiles.splice(idx, 1);
+            if (restored) {
+              savedVirtualFiles.unshift(restored);
+              persistRecycleBin();
+              persistVirtualDocs();
+              listEl.innerHTML = renderBin();
+            }
           }
           return;
         }
-        const delBtn = e.target.closest('[data-delete-idx]');
+        const delBtn = e.target.closest('[data-delete-id]');
         if (delBtn) {
-          const idx = parseInt(delBtn.dataset.deleteIdx, 10);
-          recycleBinFiles.splice(idx, 1);
-          persistRecycleBin();
-          listEl.innerHTML = renderBin();
+          const targetId = delBtn.dataset.deleteId;
+          const idx = recycleBinFiles.findIndex(item => item.id === targetId);
+          if (idx >= 0) {
+            recycleBinFiles.splice(idx, 1);
+            persistRecycleBin();
+            listEl.innerHTML = renderBin();
+          }
         }
       });
 
@@ -1246,7 +1411,6 @@
           `).join('');
 
           const deskUserFilesHtml = deskFiles.map((f) => {
-            const realIdx = savedVirtualFiles.findIndex(x => x.id === f.id);
             const isImage = f.type === 'image' && f.isDataUrl;
             const isFolder = f.type === 'folder';
             return `
@@ -1260,9 +1424,9 @@
                 </div>
                 <div class="flex items-center gap-1.5 flex-shrink-0">
                   ${isFolder ? `<button data-open-folder="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">開く</button>` : ''}
-                  ${isImage ? `<button data-bg-idx="${realIdx}" class="xp-btn text-[11px] font-bold text-blue-800">🖼️ 背景に設定</button>` : ''}
-                  ${!isFolder ? `<button data-dl-idx="${realIdx}" class="xp-btn text-[11px]">💾 再ダウンロード</button>` : ''}
-                  ${!f.isSystem ? `<button data-trash-idx="${realIdx}" class="xp-btn text-[11px] text-red-700 font-bold" title="ごみ箱に移動">🗑️ ごみ箱</button>` : ''}
+                  ${isImage ? `<button data-bg-id="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">🖼️ 背景に設定</button>` : ''}
+                  ${!isFolder ? `<button data-dl-id="${f.id}" class="xp-btn text-[11px]">💾 再ダウンロード</button>` : ''}
+                  ${!f.isSystem ? `<button data-trash-id="${f.id}" class="xp-btn text-[11px] text-red-700 font-bold" title="ごみ箱に移動">🗑️ ごみ箱</button>` : ''}
                 </div>
               </div>
             `;
@@ -1277,7 +1441,6 @@
           return '<div class="text-gray-500 p-3 text-center">このフォルダは空です。</div>';
         }
         return items.map((f) => {
-          const idx = savedVirtualFiles.findIndex(x => x.id === f.id);
           const isImage = f.type === 'image' && f.isDataUrl;
           const isFolder = f.type === 'folder';
           return `
@@ -1291,9 +1454,9 @@
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
               ${isFolder ? `<button data-open-folder="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">開く</button>` : ''}
-              ${isImage ? `<button data-bg-idx="${idx}" class="xp-btn text-[11px] font-bold text-blue-800">🖼️ 背景に設定</button>` : ''}
-              ${!isFolder ? `<button data-dl-idx="${idx}" class="xp-btn text-[11px]">💾 再ダウンロード</button>` : ''}
-              ${!f.isSystem ? `<button data-trash-idx="${idx}" class="xp-btn text-[11px] text-red-700 font-bold" title="ごみ箱に移動">🗑️ ごみ箱</button>` : ''}
+              ${isImage ? `<button data-bg-id="${f.id}" class="xp-btn text-[11px] font-bold text-blue-800">🖼️ 背景に設定</button>` : ''}
+              ${!isFolder ? `<button data-dl-id="${f.id}" class="xp-btn text-[11px]">💾 再ダウンロード</button>` : ''}
+              ${!f.isSystem ? `<button data-trash-id="${f.id}" class="xp-btn text-[11px] text-red-700 font-bold" title="ごみ箱に移動">🗑️ ごみ箱</button>` : ''}
             </div>
           </div>
         `;
@@ -1444,9 +1607,9 @@
           refreshView();
           return;
         }
-        const bgBtn = e.target.closest('[data-bg-idx]');
+        const bgBtn = e.target.closest('[data-bg-id]');
         if (bgBtn) {
-          const file = savedVirtualFiles[parseInt(bgBtn.dataset.bgIdx, 10)];
+          const file = savedVirtualFiles.find(item => item.id === bgBtn.dataset.bgId);
           if (file && file.isDataUrl) {
             applyWallpaper(file.content);
             try {
@@ -1457,21 +1620,24 @@
           }
           return;
         }
-        const trashBtn = e.target.closest('[data-trash-idx]');
+        const trashBtn = e.target.closest('[data-trash-id]');
         if (trashBtn) {
-          const idx = parseInt(trashBtn.dataset.trashIdx, 10);
-          const [removed] = savedVirtualFiles.splice(idx, 1);
-          if (removed) {
-            recycleBinFiles.unshift(removed);
-            persistVirtualDocs();
-            persistRecycleBin();
-            refreshView();
+          const targetId = trashBtn.dataset.trashId;
+          const idx = savedVirtualFiles.findIndex(item => item.id === targetId);
+          if (idx >= 0) {
+            const [removed] = savedVirtualFiles.splice(idx, 1);
+            if (removed && !removed.isSystem) {
+              recycleBinFiles.unshift(removed);
+              persistVirtualDocs();
+              persistRecycleBin();
+              refreshView();
+            }
           }
           return;
         }
-        const btn = e.target.closest('[data-dl-idx]');
+        const btn = e.target.closest('[data-dl-id]');
         if (!btn) return;
-        const file = savedVirtualFiles[parseInt(btn.dataset.dlIdx, 10)];
+        const file = savedVirtualFiles.find(item => item.id === btn.dataset.dlId);
         if (!file) return;
         if (file.isDataUrl) {
           const a = document.createElement('a');
@@ -3223,5 +3389,5 @@
     // ページ読み込み時に起動シーケンスを再生
     playXPBootSequence();
   </script>
-</body>
-</html>
+
+</body></html>
